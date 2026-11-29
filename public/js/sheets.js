@@ -169,7 +169,7 @@ function priceBoxHtml(product) {
   const good = goodPrice(product);
   const seasons = saleSeasons();
   const extraSeasons = [];
-  if (product.cat === 'wine') extraSeasons.push('대형마트 와인 장터: 보통 봄·가을에 열려요 (날짜는 마트 앱 공지에서)');
+  if (product.cat === 'wine') extraSeasons.push('대형마트 와인 장터: 봄·가을에 열려요 (2026년 가을은 이마트 11월 12~18일, 보틀벙커 11월 12~25일). 날짜는 마트 앱 공지에서');
   if (product.cat !== 'traditional') extraSeasons.push('편의점 앱(와인25플러스·포켓CU 등) 행사는 달마다 바뀌어요');
   return `<div class="sheet-section price-box">
       <h3>얼마면 싸게 사는 걸까? <small>${product.ml ? `${product.ml}ml ` : ''}한 병 기준</small></h3>

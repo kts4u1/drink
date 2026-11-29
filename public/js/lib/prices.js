@@ -140,7 +140,8 @@ const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 
 /**
  * 앞으로 다가오는(또는 지금 열리는) 할인 행사 [{ name, start, end, active, daysLeft }] (가까운 순)
- * - 명절 선물 세트 행사: 명절 4주 전부터 전날까지 (사전 예약은 보통 한 달쯤 전부터)
+ * - 명절 선물 세트 행사: 명절 7주 전부터 전날까지 (대형마트 사전 예약이 이때쯤 시작 —
+ *   2026년 설(2월 17일)은 홈플러스 12월 18일, 이마트·롯데마트 12월 26일부터 사전 예약)
  * - 연말 행사: 12월 한 달
  */
 export function saleSeasons(now = Date.now(), limit = 2) {
@@ -148,7 +149,7 @@ export function saleSeasons(now = Date.now(), limit = 2) {
   const year = new Date(today * DAY).getUTCFullYear();
   const list = HOLIDAYS.map((h) => {
     const d = dayNumber(h.date);
-    return { name: `${h.name} 선물 세트 행사`, start: d - 28, end: d - 1 };
+    return { name: `${h.name} 선물 세트 행사`, start: d - 49, end: d - 1 };
   });
   for (const y of [year, year + 1]) list.push({ name: '연말 주류 행사', start: dayNumber(`${y}-12-01`), end: dayNumber(`${y}-12-31`) });
   return list

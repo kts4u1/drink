@@ -166,7 +166,7 @@ async function renderCheapPlaces() {
 /** 다음 할인 행사 (명절 선물 세트 행사, 연말 행사) */
 function renderSeasons() {
   const seasons = saleSeasons();
-  const wine = prefs.group === 'wine' ? '<span>🍷 대형마트 와인 장터는 보통 봄·가을에 열려요</span>' : '';
+  const wine = prefs.group === 'wine' ? '<span>🍷 대형마트 와인 장터는 봄·가을에 열려요 (2026년 가을은 11월 중순)</span>' : '';
   els.season.innerHTML = seasons.length || wine ? `<b>📅 싸게 사기 좋은 때</b>${seasons.map((x) => `<span class="${x.active ? 'on' : ''}">${escapeHtml(seasonText(x))}</span>`).join('')}${wine}` : '';
   els.season.hidden = !els.season.innerHTML;
 }

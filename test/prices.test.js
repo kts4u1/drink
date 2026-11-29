@@ -60,14 +60,14 @@ test('판매처별 가격: 창고형 마트가 가장 싸고 백화점이 가장
   assert.ok(DUTY_FREE_CATS.has('whisky') && !DUTY_FREE_CATS.has('wine'));
 });
 
-test('할인 행사 때: 명절 4주 전부터, 연말 12월', () => {
-  // 11월 5일 → 연말 행사(12월 1일부터, 26일 남음), 그다음 설 선물 세트 행사(2027년 설 2월 7일)
+test('할인 행사 때: 명절 7주 전부터(사전 예약), 연말 12월', () => {
+  // 11월 5일 → 연말 행사(12월 1일부터, 26일 남음), 그다음 설 선물 세트 행사(2027년 설 2월 7일, 7주 전 12월 20일부터)
   const s = saleSeasons(KST('2026-11-05'));
   assert.deepEqual(
     s.map((x) => [x.name, x.start, x.end, x.active, x.daysLeft]),
     [
       ['연말 주류 행사', '2026-12-01', '2026-12-31', false, 26],
-      ['설 선물 세트 행사', '2027-01-10', '2027-02-06', false, 66],
+      ['설 선물 세트 행사', '2026-12-20', '2027-02-06', false, 45],
     ],
   );
   assert.equal(seasonText(s[0]), '연말 주류 행사 12월 1일~12월 31일 · 26일 남음');
@@ -117,7 +117,7 @@ test('참고 가격 확인: 거의 모든 제품, 참가격 상품은 참가격 
   const unchecked = PRODUCTS.filter((p) => !p.checked);
   assert.ok(unchecked.length <= 5, unchecked.map((p) => p.id).join(', '));
   assert.equal(checkedText(balvenie), '2026년 11월에 공개된 판매가로 확인');
-  assert.equal(checkedText(byId('cass')), '한국소비자원 참가격 2026년 10월 조사 기준');
+  assert.equal(checkedText(byId('cass')), '한국소비자원 참가격 2026년 11월 조사 기준');
   assert.equal(checkedText({ price: [1, 2] }), '확인할 판매가를 못 찾아 짐작한 값');
 });
 
