@@ -1,6 +1,7 @@
 // 술 찾기 탭: 제품 검색 → 상세(맛·참고 가격·어디서 사면 좋을지·내 주변 살 곳)
 import { BRANDS } from './content/brands.js';
 import { CATEGORIES, CATEGORY_BY_ID, GLOSSARY, PRODUCTS } from './content/index.js';
+import { favoriteIds } from './favorites.js';
 import { searchBrands } from './lib/label.js';
 import { searchCategories, searchProducts, searchTerms } from './lib/search.js';
 import { mapSearchLinks } from './place.js';
@@ -31,7 +32,10 @@ function filtered() {
   }
   const counts = {};
   for (const p of list) counts[p.cat] = (counts[p.cat] || 0) + 1;
-  if (prefs.cat !== 'all') list = list.filter((p) => p.cat === prefs.cat);
+  const favs = new Set(favoriteIds());
+  counts.fav = list.filter((p) => favs.has(p.id)).length;
+  if (prefs.cat === 'fav') list = list.filter((p) => favs.has(p.id));
+  else if (prefs.cat !== 'all') list = list.filter((p) => p.cat === prefs.cat);
   if (prefs.sort === 'low') list = [...list].sort((a, b) => a.price[0] - b.price[0]);
   else if (prefs.sort === 'high') list = [...list].sort((a, b) => b.price[1] - a.price[1]);
   else if (prefs.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -40,13 +44,16 @@ function filtered() {
     const order = Object.fromEntries(CATEGORIES.map((c, i) => [c.id, i]));
     list = [...list].sort((a, b) => order[a.cat] - order[b.cat] || Number(b.tags?.includes('beginner')) - Number(a.tags?.includes('beginner')));
   }
-  return { list, counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+  const { fav, ...byCat } = counts;
+  return { list, counts, total: Object.values(byCat).reduce((a, b) => a + b, 0) };
 }
 
 function renderCats(counts, total) {
   const cats = CATEGORIES.filter((c) => counts[c.id]);
   if (prefs.cat !== 'all' && !counts[prefs.cat]) prefs.cat = 'all';
-  els.cats.innerHTML = [`<button type="button" class="chip" data-cat="all">전체 <span class="count">${total}</span></button>`, ...cats.map((c) => `<button type="button" class="chip" data-cat="${c.id}">${c.emoji} ${escapeHtml(c.name)} <span class="count">${counts[c.id]}</span></button>`)].join('');
+  // 찜한 술이 있으면 "⭐ 찜" 칩 (전체 바로 뒤)
+  const fav = counts.fav ? [`<button type="button" class="chip" data-cat="fav">⭐ 찜 <span class="count">${counts.fav}</span></button>`] : [];
+  els.cats.innerHTML = [`<button type="button" class="chip" data-cat="all">전체 <span class="count">${total}</span></button>`, ...fav, ...cats.map((c) => `<button type="button" class="chip" data-cat="${c.id}">${c.emoji} ${escapeHtml(c.name)} <span class="count">${counts[c.id]}</span></button>`)].join('');
   setPressed(els.cats, 'data-cat', prefs.cat);
 }
 
@@ -92,7 +99,7 @@ function render() {
     els.more.hidden = true;
     return;
   }
-  const catName = prefs.cat === 'all' ? '' : `${CATEGORY_BY_ID[prefs.cat].name} `;
+  const catName = prefs.cat === 'all' ? '' : prefs.cat === 'fav' ? '찜한 술 ' : `${CATEGORY_BY_ID[prefs.cat].name} `;
   els.summary.innerHTML = `${query ? `<strong>"${escapeHtml(query)}"</strong> ` : ''}${escapeHtml(catName)}<strong>${list.length}개</strong> <span class="muted">· 가격은 대략적인 참고 가격대예요</span>`;
   els.list.innerHTML = list.slice(0, shown).map((p) => productCard(p)).join('');
   els.more.hidden = list.length <= shown;
@@ -123,6 +130,10 @@ export function initFind() {
     shown = PAGE;
     save();
     render();
+  });
+  // 제품 화면에서 찜을 바꾸면 "⭐ 찜" 칩과 별표도 새로
+  document.addEventListener('favorites:change', () => {
+    if (!document.getElementById('view-find').hidden) render();
   });
   els.sort.addEventListener('change', () => {
     prefs.sort = els.sort.value;

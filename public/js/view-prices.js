@@ -5,6 +5,7 @@
 import { BRANDS } from './content/brands.js';
 import { CATEGORY_BY_ID, PRODUCTS, SHOP_TYPES, STORE_KINDS } from './content/index.js';
 import { loadPrices, loadStores } from './data.js';
+import { favoriteIds, favoriteProducts, isFavorite, recentProducts } from './favorites.js';
 import { fmtDistance } from './lib/geo.js';
 import { comparePrices, storeFilter, storesWithin } from './lib/nearby.js';
 import { TIER_RANGES, searchBrands } from './lib/label.js';
@@ -21,7 +22,9 @@ const KINDS = [
   { id: 'beer', label: '맥주', emoji: '🍺' },
   { id: 'makgeolli', label: '막걸리', emoji: '🍶' },
 ];
-const GROUP_IDS = [...PRICE_GROUPS.map((g) => g.id), DAILY_GROUP.id];
+// 찜: 찜한 술만 모아 보기 (소주·맥주도 포함)
+const FAV_GROUP = { id: 'fav', label: '찜', emoji: '⭐' };
+const GROUP_IDS = [FAV_GROUP.id, ...PRICE_GROUPS.map((g) => g.id), DAILY_GROUP.id];
 const PAGE = 20;
 const prefs = { group: 'whisky', budget: 'all', order: 'pop', kind: 'soju', product: null, radius: 10, sort: 'price', ...storage.get('pricePrefs', {}) };
 if (!RADII.includes(prefs.radius)) prefs.radius = 10;
@@ -36,11 +39,12 @@ let lastRows = [];
 const els = {};
 const save = () => storage.set('pricePrefs', prefs);
 const isDaily = () => prefs.group === DAILY_GROUP.id;
+const isFav = () => prefs.group === FAV_GROUP.id;
 
 // ---------- 묶음 고르기 ----------
 
 function renderGroups() {
-  const groups = [...PRICE_GROUPS.map((g) => ({ ...g, count: priceProducts(PRODUCTS, g.id).length })), DAILY_GROUP];
+  const groups = [{ ...FAV_GROUP, count: favoriteIds().length }, ...PRICE_GROUPS.map((g) => ({ ...g, count: priceProducts(PRODUCTS, g.id).length })), DAILY_GROUP];
   els.groups.innerHTML = groups
     .map((g) => `<button type="button" class="chip" data-group="${g.id}">${g.emoji} ${g.label}${g.count ? ` <span class="count">${g.count}</span>` : ''}</button>`)
     .join('');
@@ -49,7 +53,9 @@ function renderGroups() {
   els.daily.hidden = !isDaily();
   els.lead.textContent = isDaily()
     ? '한국소비자원 참가격이 매주 조사한 실제 판매 가격이에요. 소주·맥주·막걸리는 어디서 사면 싼지 매장별로 비교해 보세요.'
-    : '와인·위스키·양주는 같은 술도 어디서 사느냐에 따라 값이 크게 달라요. 얼마면 싼 편인지, 어디서 사면 싼지, 언제 사면 싼지 알려드려요.';
+    : isFav()
+      ? '찜한 술을 모아 봤어요. 제품 화면의 ☆ 찜하기로 넣고 뺄 수 있어요 (이 휴대폰에만 저장돼요).'
+      : '와인·위스키·양주는 같은 술도 어디서 사느냐에 따라 값이 크게 달라요. 얼마면 싼 편인지, 어디서 사면 싼지, 언제 사면 싼지 알려드려요.';
 }
 
 function render() {
@@ -63,6 +69,7 @@ function render() {
 // ---------- 와인·위스키·양주 ----------
 
 function premiumList() {
+  if (isFav() && !query.trim()) return sortPriceProducts(favoriteProducts().filter((p) => inBudget(p, prefs.budget)), prefs.order);
   let list = priceProducts(PRODUCTS, prefs.group).filter((p) => inBudget(p, prefs.budget));
   if (query.trim()) {
     // 검색어가 있으면 묶음과 관계없이 전체에서 (위스키 칸에서 "몬테스"를 찾아도 나오게)
@@ -98,11 +105,20 @@ function brandHtml({ brand, range }) {
 
 function itemHtml(p) {
   const cat = CATEGORY_BY_ID[p.cat];
-  const cheapest = channelPrices(p)[0];
   const meta = [p.sub, p.ml ? `${p.ml}ml` : ''].filter(Boolean).join(' · ');
+  const star = isFavorite(p.id) ? '<span class="fav-mark" aria-label="찜">★</span> ' : '';
+  if (!canComparePrice(p)) {
+    // 소주·맥주처럼 참가격이 있는 술 (찜 목록에서만): 참고 가격만
+    return `<button type="button" class="price-item" data-product="${escapeHtml(p.id)}">
+    <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
+    <span class="n"><b>${star}${escapeHtml(p.name)}</b><small>${escapeHtml(meta)}</small></span>
+    <span class="p"><b>${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원</b><small class="muted">참고 가격</small></span>
+  </button>`;
+  }
+  const cheapest = channelPrices(p)[0];
   return `<button type="button" class="price-item" data-product="${escapeHtml(p.id)}">
     <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
-    <span class="n"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(meta)}</small></span>
+    <span class="n"><b>${star}${escapeHtml(p.name)}</b><small>${escapeHtml(meta)}</small></span>
     <span class="p"><b>${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원</b><small class="v-cheap">${fmtWonShort(goodPrice(p))} 이하면 싼 편</small></span>
     <span class="rep">${cheapest.emoji} ${escapeHtml(cheapest.name)}에서 <b>${fmtWonShort(cheapest.lo)}~${fmtWonShort(cheapest.hi)}원</b>쯤${p.buyNote ? ` · ${escapeHtml(p.buyNote)}` : ''}</span>
   </button>`;
@@ -114,7 +130,12 @@ function renderPremium() {
   setPressed(els.order, 'data-order', prefs.order);
   const list = premiumList();
   const brands = brandMatches(list);
-  if (!list.length && !brands.length) {
+  renderRecent();
+  if (isFav() && !query.trim() && !list.length) {
+    els.items.innerHTML = favoriteIds().length
+      ? '<div class="empty"><strong>이 가격대에는 찜한 술이 없어요</strong>가격대를 "전체"로 바꿔 보세요.</div>'
+      : '<div class="empty"><strong>아직 찜한 술이 없어요</strong>제품을 눌러 <b>☆ 찜하기</b>를 누르면 여기에 모여요. 사러 가기 전에 "얼마면 싼 편"인지 바로 꺼내 볼 수 있어요.</div>';
+  } else if (!list.length && !brands.length) {
     els.items.innerHTML = `<div class="empty"><strong>찾는 제품이 없어요</strong>다른 술은 📷 사진·이름으로 알아보면 참고 가격대를 알려드려요.</div>`;
   } else {
     els.items.innerHTML =
@@ -160,6 +181,17 @@ async function renderCheapPlaces() {
   els.cheap.hidden = !rows.length;
   els.cheap.innerHTML = rows.length
     ? `<h3>📍 가까운 싸게 사기 좋은 곳</h3><div class="cheap-grid">${rows.join('')}</div><a class="text-link" href="#nearby">내 주변에서 가게 더 보기 →</a>`
+    : '';
+}
+
+/** 최근 본 제품 (검색하지 않을 때, 찜 칸이 아닐 때) */
+function renderRecent() {
+  const list = query.trim() || isFav() ? [] : recentProducts().slice(0, 8);
+  els.recent.hidden = !list.length;
+  els.recent.innerHTML = list.length
+    ? `<span class="row-label">최근 본</span>${list
+        .map((p) => `<button type="button" class="chip" data-product="${escapeHtml(p.id)}">${CATEGORY_BY_ID[p.cat]?.emoji || '🍾'} ${escapeHtml(p.name)}</button>`)
+        .join('')}`
     : '';
 }
 
@@ -286,7 +318,7 @@ function update(changes) {
 }
 
 export function initPrices() {
-  for (const id of ['priceLead', 'priceGroups', 'pricePremium', 'priceDaily', 'priceSearch', 'priceBudget', 'priceOrder', 'priceSeason', 'priceCheap', 'priceItems', 'priceItemsLine', 'priceKinds', 'priceProducts', 'priceRadius', 'priceSortToggle', 'priceHero', 'priceNotice', 'priceCvs', 'priceList', 'priceMore', 'priceDataLine']) {
+  for (const id of ['priceLead', 'priceGroups', 'pricePremium', 'priceDaily', 'priceSearch', 'priceBudget', 'priceOrder', 'priceSeason', 'priceRecent', 'priceCheap', 'priceItems', 'priceItemsLine', 'priceKinds', 'priceProducts', 'priceRadius', 'priceSortToggle', 'priceHero', 'priceNotice', 'priceCvs', 'priceList', 'priceMore', 'priceDataLine']) {
     const key = id.replace('price', '');
     els[key.charAt(0).toLowerCase() + key.slice(1)] = document.getElementById(id);
   }
@@ -314,7 +346,20 @@ export function initPrices() {
     if (brand) return askText(brand.dataset.brand);
     const btn = e.target.closest('[data-product]');
     const p = btn && PRODUCTS.find((x) => x.id === btn.dataset.product);
-    if (p) openProduct(p, { focus: 'price' });
+    if (p) openProduct(p, { focus: canComparePrice(p) ? 'price' : '' });
+  });
+  els.recent.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-product]');
+    const p = btn && PRODUCTS.find((x) => x.id === btn.dataset.product);
+    if (p) openProduct(p, { focus: canComparePrice(p) ? 'price' : '' });
+  });
+  // 제품 화면에서 찜을 바꾸면 칩 숫자·별표·찜 목록도 새로
+  const refresh = () => {
+    if (!document.getElementById('view-prices').hidden && !isDaily()) render();
+  };
+  document.addEventListener('favorites:change', refresh);
+  document.addEventListener('recent:change', () => {
+    if (!document.getElementById('view-prices').hidden && !isDaily()) renderRecent();
   });
   els.cheap.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-store-id]');

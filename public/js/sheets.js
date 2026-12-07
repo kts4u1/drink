@@ -1,5 +1,6 @@
 // 상세 화면 (제품, 매장) - 하나의 바텀시트를 같이 씁니다
 import { BUY_BY_CATEGORY, CATEGORY_BY_ID, CHANNELS, SHOP_TYPES, STORE_KINDS, TAG_LABELS } from './content/index.js';
+import { addRecent, favButtonHtml, toggleFavorite } from './favorites.js';
 import { loadPrices, loadStores } from './data.js';
 import { distanceKm, fmtDistance, walkMinutes } from './lib/geo.js';
 import { comparePrices, matchKcaProducts, nearestStores, pricesAtStore, storeFilter, storesWithin } from './lib/nearby.js';
@@ -65,6 +66,15 @@ export function initSheets() {
         /* 취소 */
       }
     }
+    // 찜하기
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      const on = toggleFavorite(fav.dataset.fav);
+      fav.setAttribute('aria-pressed', String(on));
+      fav.textContent = on ? '★ 찜했어요' : '☆ 찜하기';
+      toast(on ? '찜했어요 · 최저가·술 찾기 탭의 ⭐ 찜에서 모아 볼 수 있어요' : '찜을 뺐어요');
+      return;
+    }
     const store = e.target.closest('[data-store-id]');
     if (store) {
       const { stores } = await loadStores();
@@ -116,6 +126,7 @@ export async function openProduct(product, { focus = '' } = {}) {
         <a class="badge brand" href="#guide/${escapeHtml(product.cat)}">${escapeHtml(cat?.name || '')}</a>
         <span class="badge plain">${escapeHtml(product.sub)}</span>
         <span class="badge plain">${escapeHtml(product.country)}</span>
+        ${favButtonHtml(product.id)}
       </div>
       <div class="stat-row">
         <div><small>도수</small><b>${product.abv != null ? `${product.abv}도` : '라벨 확인'}</b></div>
@@ -156,6 +167,7 @@ export async function openProduct(product, { focus = '' } = {}) {
       </div>
     </div>`;
   const t = openSheet(html, color);
+  addRecent(product.id);
   fillProductNearby(product, channels, t);
   if (product.kca) fillProductKca(product, t);
   if (comparable) fillChannelNear(t);

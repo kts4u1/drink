@@ -1,5 +1,6 @@
 // 술 백과 탭: 첫 화면 · 종류별 글 · 용어 사전 · 취향 찾기 · 일반 글(기초, 싸게 사는 법)
 import { BUY_BY_CATEGORY, CATEGORIES, CATEGORY_BY_ID, GLOSSARY, GROUPS, GUIDES, PRODUCTS, STORE_KINDS } from './content/index.js';
+import { isFavorite } from './favorites.js';
 import { loadStores } from './data.js';
 import { fmtDistance } from './lib/geo.js';
 import { nearestStores } from './lib/nearby.js';
@@ -23,7 +24,7 @@ export function productCard(p, extra = '') {
     <article class="card product-card" role="button" tabindex="0" data-product="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.name)} 자세히 보기">
       <div class="thumb emoji" style="--c:${color(p.cat)}" aria-hidden="true">${cat?.emoji || '🍾'}</div>
       <div class="card-body no-pad">
-        <div class="card-badges"><span class="badge brand">${escapeHtml(cat?.name || '')}</span><span class="badge plain">${escapeHtml(p.sub)}</span></div>
+        <div class="card-badges">${isFavorite(p.id) ? '<span class="badge fav">★ 찜</span>' : ''}<span class="badge brand">${escapeHtml(cat?.name || '')}</span><span class="badge plain">${escapeHtml(p.sub)}</span></div>
         <h3 class="card-title">${escapeHtml(p.name)}</h3>
         <p class="card-meta"><span class="price">${escapeHtml(fmtPriceRange(p.price))}<small>참고</small></span></p>
         <p class="card-meta"><span>${[p.abv != null ? `${p.abv}도` : '', p.ml ? `${p.ml}ml` : '', p.country].filter(Boolean).map(escapeHtml).join(' · ')}</span></p>
