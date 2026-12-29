@@ -85,6 +85,8 @@ export function buildPrices({ manifest, products, tiles, brands, fetchedAt = new
       const addr = s.roadAddress || s.address;
       if (addr) store.a = addr.replace(/\s*\([^)]*\)\s*$/, '').trim();
       if (s.phone) store.p = s.phone;
+      // 이번 조사에 빠져 세일레이더가 지난 조사 가격을 이어 준 매장은 그 조사일을 적음
+      if (s.inspectDay && s.inspectDay !== manifest.inspectDay) store.i = s.inspectDay;
       stores.push(store);
       for (const [goodId, price, flags = 0, dcStart, dcEnd, prev] of mine) {
         prices[String(goodId)].push([index, Number(price), Number(flags) || 0, n(dcStart), n(dcEnd), n(prev)]);
@@ -100,6 +102,7 @@ export function buildPrices({ manifest, products, tiles, brands, fetchedAt = new
     brandPrices.push({
       brand: s.brand,
       type: s.typeLabel || '편의점',
+      ...(s.inspectDay && s.inspectDay !== manifest.inspectDay ? { i: s.inspectDay } : {}),
       prices: Object.fromEntries(mine.map(([goodId, price, flags = 0, dcStart, dcEnd, prev]) => [String(goodId), [Number(price), Number(flags) || 0, n(dcStart), n(dcEnd), n(prev)]])),
     });
   }
@@ -133,7 +136,7 @@ const dayDiff = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(
 /**
  * 이번 조사에 통째로 빠진 매장·편의점은 지난 자료의 가격을 이어서 씀 (조사일은 i 에 적음)
  *
- * 참가격은 체인마다 따로 올라와서, 일부만 올라왔을 때 받으면 나머지 체인이 모두 빠져요.
+ * 어떤 조사에는 일부 체인이 통째로 없어요. 세일레이더도 지난 가격을 이어 주지만, 그쪽에도 없으면 배포된 자료에서 이어요.
  * (2026-12-18 조사: 롯데슈퍼 144곳·GS더프레시 111곳·GS25·이마트24 가 없어서 396곳 → 141곳)
  * - CARRY_DAYS 일이 지난 조사는 버림
  * - 끝난 할인 가격을 지금 가격처럼 보여 주지 않게, 할인하던 상품은 평소 가격으로 (모르면 뺌)

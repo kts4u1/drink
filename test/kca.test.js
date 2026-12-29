@@ -139,3 +139,18 @@ test('carryOver: 이번 조사에 빠진 체인은 지난 가격을 조사일과
   assert.equal(carryOver({ ...fresh, inspectDay: '2027-02-12' }, out).stores.length, 1);
   assert.equal(carryOver(fresh, null), fresh);
 });
+
+test('buildPrices: 세일레이더가 이어 준 지난 조사 매장·편의점은 조사일(i)을 적음', () => {
+  const store = (id, name, extra = {}) => ({ id, name, typeLabel: '슈퍼마켓(SSM)', lat: 37.5, lng: 127, prices: [['1', 1450, 0]], ...extra });
+  const out = buildPrices({
+    manifest: { inspectDay: '2026-12-18' },
+    products: { 1: ['참이슬 후레쉬', '360ml'] },
+    tiles: [{ stores: [store('a', '이마트', { inspectDay: '2026-12-18' }), store('b', 'GS더프레시', { inspectDay: '2026-12-04' })] }],
+    brands: { stores: [{ brand: 'CU', prices: [['1', 1900, 0]] }, { brand: 'GS25', inspectDay: '2026-12-04', prices: [['1', 1900, 0]] }] },
+  });
+  assert.deepEqual(out.stores.map((s) => s.i), [undefined, '2026-12-04']);
+  assert.deepEqual(out.brands.map((b) => [b.brand, b.i]), [['CU', undefined], ['GS25', '2026-12-04']]);
+  // 더 새로운 조사(12/4)가 배포된 자료(11/20)보다 먼저
+  const deployed = { ...out, inspectDay: '2026-11-20', stores: out.stores.map(({ i, ...s }) => s), brands: [] };
+  assert.equal(carryOver(out, deployed).stores.find((s) => s.id === 'b').i, '2026-12-04');
+});
