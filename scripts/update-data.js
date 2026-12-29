@@ -1,6 +1,6 @@
 // 앱이 읽는 데이터 파일을 새로 받습니다.
 //   data/stores.json   술을 살 수 있는 곳 (OpenStreetMap, 전국 + data/shops.json 의 동네 술 가게)
-//   data/prices.json   소주·맥주·막걸리 실제 판매 가격 (한국소비자원 참가격, 매주 금요일 조사)
+//   data/prices.json   소주·맥주·막걸리 실제 판매 가격 (한국소비자원 참가격, 2주마다 금요일 조사)
 //
 // 사용법
 //   npm run data:update                 둘 다
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { distanceKm } from '../public/js/lib/geo.js';
 import { fetchJson, fetchWithTimeout, mapLimit } from './lib/http.js';
 import { OVERPASS_ENDPOINTS, OVERPASS_QUERY, martBrand, osmToStores } from './lib/osm.js';
-import { DEFAULT_KCA_BASE, SNAPSHOT_VERSION, buildPrices } from './lib/kca.js';
+import { DEFAULT_KCA_BASE, SNAPSHOT_VERSION, buildPrices, carryOver } from './lib/kca.js';
 import { SEMAS_SOURCE, mergeShops } from './lib/semas.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -143,7 +143,12 @@ async function main() {
       log('참가격 술 가격 받는 중…');
       const fresh = await fetchPrices({ base: process.env.KCA_SNAPSHOT_BASE || DEFAULT_KCA_BASE });
       if (!fresh.products.length || !fresh.stores.length) throw new Error('술 가격이 하나도 없습니다');
-      prices = fresh;
+      // 이번 조사에 빠진 매장은 지난 가격으로: 지금 배포된 자료(가장 최근) → 저장소에 있는 자료 순서
+      // (배포할 때마다 저장소 파일에서 시작하므로, 배포된 자료를 같이 봐야 그사이 조사가 이어져요)
+      const deployed = process.env.PREV_PRICES_URL ? await fetchJson(process.env.PREV_PRICES_URL, { timeoutMs: 30000 }).catch(() => null) : null;
+      prices = carryOver(carryOver(fresh, deployed), prices);
+      const carried = prices.stores.filter((s) => s.i).length;
+      if (carried) log(`  이번 조사에 빠진 매장 ${carried}곳은 지난 조사 가격을 씁니다 (새로 조사 ${fresh.stores.length}곳)`);
       await writeJsonAtomic(pricesFile, prices);
       const count = Object.values(prices.prices).reduce((a, l) => a + l.length, 0);
       log(`  완료: 조사일 ${prices.inspectDay}, 상품 ${prices.products.length}개, 판매점 ${prices.stores.length}곳, 가격 ${count}건`);

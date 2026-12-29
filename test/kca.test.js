@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { test } from 'node:test';
-import { buildPrices, liquorKind, pickLiquorProducts, splitName } from '../scripts/lib/kca.js';
+import { buildPrices, carryOver, liquorKind, pickLiquorProducts, splitName } from '../scripts/lib/kca.js';
 import { fetchPrices, linkKcaStores } from '../scripts/update-data.js';
 
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/kca-snapshot.json', import.meta.url)));
@@ -107,4 +107,35 @@ test('linkKcaStores: 가까운 같은 종류 매장에 연결, 없으면 추가,
   assert.equal(added.c, '11');
   assert.ok(!out.some((s) => s.id === 'kca12'));
   assert.equal(osm[0].c, undefined); // 원본은 그대로
+});
+
+test('carryOver: 이번 조사에 빠진 체인은 지난 가격을 조사일과 함께 유지', () => {
+  const product = (id, name) => ({ id, name, pack: '', size: '360ml', kind: 'soju', label: '소주' });
+  const store = (id, n) => ({ id, n, t: '슈퍼마켓(SSM)', la: 37.5, lo: 127 });
+  const row = (i, price, flags = 0, end = null, prev = null) => [i, price, flags, null, end, prev];
+  const previous = {
+    inspectDay: '2026-11-20',
+    products: [product('1', '참이슬'), product('2', '처음처럼')],
+    stores: [store('emart', '이마트'), store('gs', 'GS더프레시'), store('lotte', '롯데슈퍼'), { ...store('old', '오래된 곳'), i: '2026-09-25' }],
+    prices: { 1: [row(0, 1240), row(1, 1450), row(2, 1100, 1, '2026-11-25', 1500), row(3, 1000)], 2: [row(1, 990, 1, '2026-11-25')] },
+    brands: [
+      { brand: 'CU', type: '편의점', prices: { 1: [1900, 0, null, null, null] } },
+      { brand: 'GS25', type: '편의점', prices: { 1: [1900, 2, null, null, null], 9: [100, 0, null, null, null] } },
+    ],
+  };
+  const fresh = { inspectDay: '2026-12-18', products: [product('1', '참이슬')], stores: [store('emart', '이마트')], prices: { 1: [row(0, 1300)] }, brands: [{ brand: 'CU', type: '편의점', prices: { 1: [1950, 0, null, null, null] } }] };
+  const out = carryOver(fresh, previous);
+
+  // 새로 조사한 매장은 새 가격 그대로, 빠진 매장만 날짜를 달고 이어짐. 60일 넘은 조사는 버림
+  assert.deepEqual(out.stores.map((s) => [s.id, s.i]), [['emart', undefined], ['gs', '2026-11-20'], ['lotte', '2026-11-20']]);
+  // 할인하던 가격(1100원)은 평소 가격(1500원)으로, 평소 가격을 모르는 할인(990원)은 뺌
+  assert.deepEqual(out.prices[1].map((r) => r.slice(0, 3)), [[0, 1300, 0], [1, 1450, 0], [2, 1500, 0]]);
+  assert.equal(out.prices[2], undefined);
+  assert.deepEqual(out.brands.map((b) => [b.brand, b.i, b.prices[1][0], b.prices[1][1]]), [['CU', undefined, 1950, 0], ['GS25', '2026-11-20', 1900, 0]]);
+  // 원본은 그대로, 다음 조사에서도 처음 조사한 날을 유지
+  assert.equal(fresh.stores.length, 1);
+  const next = carryOver({ ...fresh, inspectDay: '2027-01-01' }, out);
+  assert.equal(next.stores.find((s) => s.id === 'gs').i, '2026-11-20');
+  assert.equal(carryOver({ ...fresh, inspectDay: '2027-02-12' }, out).stores.length, 1);
+  assert.equal(carryOver(fresh, null), fresh);
 });

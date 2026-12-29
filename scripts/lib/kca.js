@@ -5,7 +5,7 @@
 //   {base}/manifest.json     조사일, 격자 목록
 //   {base}/products.json     상품 id → [상품명, 용량]
 //   {base}/brands.json       편의점 본사(전국 공통) 가격
-//   {base}/t/{격자}.json      판매점과 그 매장의 가격 [상품id, 가격, 표시(1=할인,2=1+1), 할인시작, 할인끝, 지난주 정상가]
+//   {base}/t/{격자}.json      판매점과 그 매장의 가격 [상품id, 가격, 표시(1=할인,2=1+1,4=지난 조사보다 내림), 할인시작, 할인끝, 지난 조사 정상가]
 import { isKoreanCoord } from '../../public/js/lib/geo.js';
 
 export const DEFAULT_KCA_BASE = 'https://kts4u1.github.io/Sale-and-Discount/data/kca';
@@ -123,4 +123,61 @@ export function buildPrices({ manifest, products, tiles, brands, fetchedAt = new
     prices,
     brands: brandPrices,
   };
+}
+
+/** 이번 조사에 빠진 매장의 지난 가격을 며칠 전 조사까지 남길지 */
+export const CARRY_DAYS = 60;
+
+const dayDiff = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
+
+/**
+ * 이번 조사에 통째로 빠진 매장·편의점은 지난 자료의 가격을 이어서 씀 (조사일은 i 에 적음)
+ *
+ * 참가격은 체인마다 따로 올라와서, 일부만 올라왔을 때 받으면 나머지 체인이 모두 빠져요.
+ * (2026-12-18 조사: 롯데슈퍼 144곳·GS더프레시 111곳·GS25·이마트24 가 없어서 396곳 → 141곳)
+ * - CARRY_DAYS 일이 지난 조사는 버림
+ * - 끝난 할인 가격을 지금 가격처럼 보여 주지 않게, 할인하던 상품은 평소 가격으로 (모르면 뺌)
+ */
+export function carryOver(fresh, previous, { maxDays = CARRY_DAYS } = {}) {
+  if (!previous?.stores?.length || !previous.inspectDay || previous.demo) return fresh;
+  const usable = (day) => {
+    const age = dayDiff(fresh.inspectDay, day);
+    return age >= 0 && age <= maxDays;
+  };
+  const regular = (price, flags, prev) => (flags & 1 ? prev || null : price);
+
+  const stores = [...fresh.stores];
+  const prices = Object.fromEntries(Object.entries(fresh.prices).map(([id, rows]) => [id, [...rows]]));
+  const products = [...fresh.products];
+  const have = new Set(stores.map((s) => s.id));
+  const newIndex = new Map(); // 지난 자료의 매장 번호 → 새 번호
+  for (const product of previous.products) {
+    for (const [oldIndex, price, flags, , , prev] of previous.prices[product.id] || []) {
+      const store = previous.stores[oldIndex];
+      const day = store?.i || previous.inspectDay;
+      const value = regular(price, flags, prev);
+      if (!store || have.has(store.id) || !usable(day) || !value) continue;
+      if (!newIndex.has(oldIndex)) {
+        newIndex.set(oldIndex, stores.length);
+        stores.push({ ...store, i: day });
+      }
+      if (!prices[product.id]) {
+        prices[product.id] = [];
+        products.push(product);
+      }
+      prices[product.id].push([newIndex.get(oldIndex), value, 0, null, null, null]);
+    }
+  }
+
+  const brands = [...fresh.brands];
+  for (const b of previous.brands || []) {
+    const day = b.i || previous.inspectDay;
+    if (brands.some((x) => x.brand === b.brand) || !usable(day)) continue;
+    const kept = Object.entries(b.prices)
+      .map(([id, [price, flags, , , prev]]) => [id, regular(price, flags, prev)])
+      .filter(([id, value]) => value && prices[id]);
+    if (kept.length) brands.push({ ...b, i: day, prices: Object.fromEntries(kept.map(([id, value]) => [id, [value, 0, null, null, null]])) });
+  }
+  brands.sort((a, b) => a.brand.localeCompare(b.brand, 'ko'));
+  return { ...fresh, products, stores, prices, brands };
 }

@@ -57,6 +57,34 @@ export function priceVerdict(product, price) {
 }
 export const VERDICT_LABEL = { cheap: '싼 편', normal: '보통', pricey: '비싼 편' };
 
+// ---------- 매장에서 본 가격 판정 ----------
+
+/** 사람이 적은 가격 → 원 (못 읽으면 NaN): "129,000원" "12만 9천" "12.9만", 1000 보다 작으면 만 원 단위로 ("12.9" → 129,000) */
+export function parseWon(text) {
+  const s = String(text ?? '').replace(/[,\s원₩]/g, '');
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) < 1000 ? Number(s) * 10000 : Number(s));
+  const m = s.match(/^(?:(\d+(?:\.\d+)?)만)?(?:(\d+(?:\.\d+)?)천)?(\d+)?$/);
+  if (!m || (!m[1] && !m[2])) return NaN;
+  return Math.round(Number(m[1] || 0) * 10000 + Number(m[2] || 0) * 1000 + Number(m[3] || 0));
+}
+
+/** 고를 수 있는 병 크기 (ml). 제품 용량을 모르면 빈 배열 */
+export function bottleSizes(product) {
+  if (!product.ml) return [];
+  const common = product.cat === 'wine' ? [375, 750, 1500] : DUTY_FREE_CATS.has(product.cat) ? [350, 500, 700, 750, 1000, 1750] : [];
+  return [...new Set([...common, product.ml])].sort((a, b) => a - b);
+}
+
+/**
+ * 매장에서 본 가격이 싼 편인지. 병 크기가 다르면 참고 가격의 용량으로 환산해서 비교
+ * → { per: 환산한 가격, verdict, good } / 다른 제품이거나 잘못 적은 것 같으면 null
+ */
+export function checkPrice(product, won, ml = product.ml) {
+  const per = product.ml && ml ? Math.round((won * product.ml) / ml / 10) * 10 : won;
+  if (!(per >= product.price[0] * 0.3 && per <= product.price[1] * 4)) return null;
+  return { per, verdict: priceVerdict(product, per), good: goodPrice(product) };
+}
+
 /** 참고 가격을 언제 무엇으로 확인했는지 ("2026년 11월 공개 판매가로 확인") */
 export function checkedText(product) {
   const m = /^(\d{4})-(\d{2})$/.exec(product.checked || '');
@@ -132,6 +160,15 @@ export const HOLIDAYS = [
   { name: '추석', date: '2028-10-03' },
 ];
 
+/**
+ * 날짜가 발표된 명절 행사. 발표되면 여기에 적어 주세요 (holiday 는 HOLIDAYS 의 date).
+ * 적어 두면 "7주 전부터"라는 짐작 대신 이 날짜로, 사전예약이 끝난 뒤는 본 판매로 안내해요.
+ * 2027 설: 이마트·롯데마트 발표 (뉴시안·헤럴드경제 2026-12-15)
+ */
+export const CONFIRMED_SALES = [
+  { holiday: '2027-02-07', name: '설 선물 사전예약 (이마트·롯데마트)', start: '2026-12-17', end: '2027-01-27', best: { until: '2027-01-15', text: '1월 15일까지가 혜택이 가장 커요' } },
+];
+
 const DAY = 24 * 3600 * 1000;
 // 한국 시간 날짜 (자정 기준 일수)
 const kstDayNumber = (t) => Math.floor((t + 9 * 3600 * 1000) / DAY);
@@ -139,7 +176,7 @@ const dayNumber = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
 const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 
 /**
- * 앞으로 다가오는(또는 지금 열리는) 할인 행사 [{ name, start, end, active, daysLeft }] (가까운 순)
+ * 앞으로 다가오는(또는 지금 열리는) 할인 행사 [{ name, start, end, active, daysLeft, note }] (가까운 순)
  * - 명절 선물 세트 행사: 명절 7주 전부터 전날까지 (대형마트 사전 예약이 이때쯤 시작 —
  *   2026년 설(2월 17일)은 홈플러스 12월 18일, 이마트·롯데마트 12월 26일부터 사전 예약)
  * - 연말 행사: 12월 한 달
@@ -147,8 +184,17 @@ const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 export function saleSeasons(now = Date.now(), limit = 2) {
   const today = kstDayNumber(now);
   const year = new Date(today * DAY).getUTCFullYear();
-  const list = HOLIDAYS.map((h) => {
+  const list = HOLIDAYS.flatMap((h) => {
     const d = dayNumber(h.date);
+    const sale = CONFIRMED_SALES.find((c) => c.holiday === h.date);
+    if (sale) {
+      const end = dayNumber(sale.end);
+      const note = sale.best && dayNumber(sale.best.until) >= today ? sale.best.text : '';
+      return [
+        { name: sale.name, start: dayNumber(sale.start), end, note },
+        { name: `${h.name} 선물 세트 본 판매`, start: end + 1, end: d - 1 },
+      ];
+    }
     return { name: `${h.name} 선물 세트 행사`, start: d - 49, end: d - 1 };
   });
   for (const y of [year, year + 1]) list.push({ name: '연말 주류 행사', start: dayNumber(`${y}-12-01`), end: dayNumber(`${y}-12-31`) });
@@ -156,7 +202,7 @@ export function saleSeasons(now = Date.now(), limit = 2) {
     .filter((s) => s.end >= today)
     .sort((a, b) => a.start - b.start)
     .slice(0, limit)
-    .map((s) => ({ name: s.name, start: isoOf(s.start), end: isoOf(s.end), active: s.start <= today, daysLeft: Math.max(0, s.start - today) }));
+    .map((s) => ({ name: s.name, start: isoOf(s.start), end: isoOf(s.end), active: s.start <= today, daysLeft: Math.max(0, s.start - today), note: s.note || '' }));
 }
 
 /** 2026-12-01 → "12월 1일" */
@@ -164,7 +210,8 @@ export const monthDay = (iso) => `${Number(iso.slice(5, 7))}월 ${Number(iso.sli
 
 /** 행사 한 줄: "지금 연말 주류 행사 중 (12월 31일까지)" / "연말 주류 행사 12월 1일부터 · 26일 남음" */
 export function seasonText(s) {
-  return s.active ? `지금 ${s.name} 기간이에요 (${monthDay(s.end)}까지)` : `${s.name} ${monthDay(s.start)}~${monthDay(s.end)} · ${s.daysLeft}일 남음`;
+  const text = s.active ? `지금 ${s.name} 기간이에요 (${monthDay(s.end)}까지)` : `${s.name} ${monthDay(s.start)}~${monthDay(s.end)} · ${s.daysLeft}일 남음`;
+  return s.note ? `${text} · ${s.note}` : text;
 }
 
 /** 이 묶음의 술을 싸게 사기 좋은 가게 종류 ('shop:<가게 종류>' 는 주류 전문점 안의 종류) */

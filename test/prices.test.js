@@ -5,6 +5,9 @@ import { PRODUCTS } from '../public/js/content/index.js';
 import { fmtWonShort } from '../public/js/util.js';
 import {
   BUDGETS,
+  CONFIRMED_SALES,
+  bottleSizes,
+  checkPrice,
   checkedText,
   DUTY_FREE_CATS,
   HOLIDAYS,
@@ -14,6 +17,7 @@ import {
   groupOf,
   inBudget,
   livePriceLinks,
+  parseWon,
   priceProducts,
   priceVerdict,
   saleSeasons,
@@ -61,13 +65,13 @@ test('판매처별 가격: 창고형 마트가 가장 싸고 백화점이 가장
 });
 
 test('할인 행사 때: 명절 7주 전부터(사전 예약), 연말 12월', () => {
-  // 11월 5일 → 연말 행사(12월 1일부터, 26일 남음), 그다음 설 선물 세트 행사(2027년 설 2월 7일, 7주 전 12월 20일부터)
+  // 11월 5일 → 연말 행사(12월 1일부터, 26일 남음), 그다음 발표된 설 사전예약(이마트·롯데마트 12월 17일~1월 27일)
   const s = saleSeasons(KST('2026-11-05'));
   assert.deepEqual(
     s.map((x) => [x.name, x.start, x.end, x.active, x.daysLeft]),
     [
       ['연말 주류 행사', '2026-12-01', '2026-12-31', false, 26],
-      ['설 선물 세트 행사', '2026-12-20', '2027-02-06', false, 45],
+      ['설 선물 사전예약 (이마트·롯데마트)', '2026-12-17', '2027-01-27', false, 42],
     ],
   );
   assert.equal(seasonText(s[0]), '연말 주류 행사 12월 1일~12월 31일 · 26일 남음');
@@ -134,4 +138,34 @@ test('참가격 상품의 참고 가격이 실제 조사 가격(전국 매장 �
     assert.ok(p.price[0] <= p10 * 1.1, `${p.id} 최저 ${p.price[0]} > 조사 ${p10}`);
     if (cvs.length) assert.ok(p.price[1] >= Math.max(...cvs) * 0.9, `${p.id} 최고 ${p.price[1]} < 편의점 ${Math.max(...cvs)}`);
   }
+});
+
+test('발표된 명절 행사: 혜택이 큰 때까지 안내하고, 끝나면 본 판매로', () => {
+  const texts = (iso) => saleSeasons(KST(iso)).map(seasonText);
+  assert.ok(texts('2026-12-29').includes('지금 설 선물 사전예약 (이마트·롯데마트) 기간이에요 (1월 27일까지) · 1월 15일까지가 혜택이 가장 커요'));
+  // 1월 16일부터는 "혜택이 가장 커요"를 빼고, 사전예약이 끝나면 본 판매
+  assert.equal(texts('2027-01-16')[0], '지금 설 선물 사전예약 (이마트·롯데마트) 기간이에요 (1월 27일까지)');
+  assert.equal(texts('2027-01-28')[0], '지금 설 선물 세트 본 판매 기간이에요 (2월 6일까지)');
+  // 발표가 없는 명절은 7주 전부터로 짐작
+  assert.equal(saleSeasons(KST('2027-06-01'))[0].start, '2027-07-28');
+  for (const c of CONFIRMED_SALES) assert.ok(HOLIDAYS.some((h) => h.date === c.holiday) && c.start < c.end && c.end < c.holiday, c.name);
+});
+
+test('매장에서 본 가격: 적은 대로 읽고, 병 크기가 다르면 환산해서 판정', () => {
+  for (const [text, won] of [['129,000', 129000], ['129000원', 129000], ['12만 9천', 129000], ['12.9만', 129000], ['12.9', 129000], ['9만8000', 98000], ['9900', 9900]]) assert.equal(parseWon(text), won, text);
+  assert.ok(['', 'abc', '천'].every((t) => Number.isNaN(parseWon(t))));
+
+  assert.deepEqual(checkPrice(balvenie, 99000), { per: 99000, verdict: 'cheap', good: 105000 });
+  assert.equal(checkPrice(balvenie, 129000).verdict, 'normal');
+  // 1L 129,000원은 700ml 로 치면 90,300원 → 싼 편
+  assert.deepEqual(checkPrice(balvenie, 129000, 1000), { per: 90300, verdict: 'cheap', good: 105000 });
+  assert.equal(checkPrice(balvenie, 99000, 500).verdict, 'pricey');
+  // 다른 제품이거나 잘못 적은 가격
+  assert.equal(checkPrice(balvenie, 9900), null);
+  assert.equal(checkPrice(balvenie, 1290000), null);
+
+  assert.deepEqual(bottleSizes(balvenie), [350, 500, 700, 750, 1000, 1750]);
+  assert.deepEqual(bottleSizes(byId('opus-one')), [375, 750, 1500]);
+  assert.deepEqual(bottleSizes(byId('hwayo-25')), [375]);
+  for (const p of priceProducts(PRODUCTS)) assert.ok(!p.ml || bottleSizes(p).includes(p.ml), p.id);
 });

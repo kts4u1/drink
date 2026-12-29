@@ -35,7 +35,7 @@ test('data/prices.json: 참가격 형식', () => {
     for (const [index, price, flags] of data.prices[p.id]) {
       assert.ok(data.stores[index], `${p.name} index ${index}`);
       assert.ok(price > 0 && Number.isInteger(price));
-      assert.ok(flags >= 0 && flags <= 3);
+      assert.ok(flags >= 0 && flags <= 7); // 1 할인 · 2 1+1 · 4 지난 조사보다 내림
     }
   }
   for (const s of data.stores) assert.ok(isKoreanCoord(s.la, s.lo), s.n);

@@ -90,7 +90,7 @@ function median(sorted) {
 
 /**
  * 상품 하나의 내 주변 판매 가격
- * 반환: { rows: [{ store, price, discount, onePlusOne, dcEnd, prev, d }], stats, brands, expanded }
+ * 반환: { rows: [{ store, price, discount, onePlusOne, dcEnd, prev, drop, d }], stats, brands, expanded }
  * 반경 안에 조사 매장이 하나도 없으면 가장 가까운 곳 minRows 곳을 보여 주고 expanded 에 그 거리를 넣음
  */
 export function comparePrices(prices, productId, center, radiusKm, { minRows = 5 } = {}) {
@@ -107,6 +107,7 @@ export function comparePrices(prices, productId, center, radiusKm, { minRows = 5
       dcStart: dcStart || null,
       dcEnd: dcEnd || null,
       prev: prev || null,
+      drop: flags & 4 && prev > price ? prev - price : 0, // 지난 조사보다 내린 금액
       d: distanceKm(center.lat, center.lng, store.la, store.lo),
     });
   }
@@ -125,7 +126,7 @@ export function comparePrices(prices, productId, center, radiusKm, { minRows = 5
     .filter((b) => b.prices[productId])
     .map((b) => {
       const [price, flags] = b.prices[productId];
-      return { brand: b.brand, price, discount: (flags & 1) !== 0, onePlusOne: (flags & 2) !== 0 };
+      return { brand: b.brand, price, discount: (flags & 1) !== 0, onePlusOne: (flags & 2) !== 0, day: b.i || null };
     })
     .sort((a, b) => a.price - b.price || a.brand.localeCompare(b.brand, 'ko'));
 
@@ -144,6 +145,13 @@ export function comparePrices(prices, productId, center, radiusKm, { minRows = 5
     },
     brands,
   };
+}
+
+/** 참가격 조사 주기 ("2주마다"): 이번 조사일과 지난 조사일의 간격으로 */
+export function surveyEvery(prices) {
+  const days = Math.round((Date.parse(prices?.inspectDay) - Date.parse(prices?.prevInspectDay)) / 86400000);
+  if (days === 7) return '매주';
+  return days > 0 && days % 7 === 0 && days <= 28 ? `${days / 7}주마다` : '정기적으로';
 }
 
 /** 매장 하나에서 파는 참가격 상품 가격 */

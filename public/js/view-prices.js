@@ -7,7 +7,7 @@ import { CATEGORY_BY_ID, PRODUCTS, SHOP_TYPES, STORE_KINDS } from './content/ind
 import { loadPrices, loadStores } from './data.js';
 import { favoriteIds, favoriteProducts, isFavorite, recentProducts } from './favorites.js';
 import { fmtDistance } from './lib/geo.js';
-import { comparePrices, storeFilter, storesWithin } from './lib/nearby.js';
+import { comparePrices, storeFilter, storesWithin, surveyEvery } from './lib/nearby.js';
 import { TIER_RANGES, searchBrands } from './lib/label.js';
 import { BUDGETS, CHEAP_PLACES, DAILY_GROUP, PRICE_GROUPS, channelPrices, goodPrice, groupOf, inBudget, priceProducts, saleSeasons, seasonText, sortPriceProducts } from './lib/prices.js';
 import { searchProducts } from './lib/search.js';
@@ -31,6 +31,7 @@ if (!RADII.includes(prefs.radius)) prefs.radius = 10;
 if (!GROUP_IDS.includes(prefs.group)) prefs.group = 'whisky';
 if (!BUDGETS.some((b) => b.id === prefs.budget)) prefs.budget = 'all';
 if (!['pop', 'low', 'high'].includes(prefs.order)) prefs.order = 'pop';
+prefs.gift = prefs.gift === true; // 🎁 선물용만
 
 let data = null; // 참가격
 let query = '';
@@ -52,7 +53,7 @@ function renderGroups() {
   els.premium.hidden = isDaily();
   els.daily.hidden = !isDaily();
   els.lead.textContent = isDaily()
-    ? '한국소비자원 참가격이 매주 조사한 실제 판매 가격이에요. 소주·맥주·막걸리는 어디서 사면 싼지 매장별로 비교해 보세요.'
+    ? '한국소비자원 참가격이 2주쯤마다 조사한 실제 판매 가격이에요. 소주·맥주·막걸리는 어디서 사면 싼지 매장별로 비교해 보세요.'
     : isFav()
       ? '찜한 술을 모아 봤어요. 제품 화면의 ☆ 찜하기로 넣고 뺄 수 있어요 (이 휴대폰에만 저장돼요).'
       : '와인·위스키·양주는 같은 술도 어디서 사느냐에 따라 값이 크게 달라요. 얼마면 싼 편인지, 어디서 사면 싼지, 언제 사면 싼지 알려드려요.';
@@ -69,14 +70,13 @@ function render() {
 // ---------- 와인·위스키·양주 ----------
 
 function premiumList() {
-  if (isFav() && !query.trim()) return sortPriceProducts(favoriteProducts().filter((p) => inBudget(p, prefs.budget)), prefs.order);
-  let list = priceProducts(PRODUCTS, prefs.group).filter((p) => inBudget(p, prefs.budget));
+  const fits = (p) => inBudget(p, prefs.budget) && (!prefs.gift || p.tags?.includes('gift'));
+  if (isFav() && !query.trim()) return sortPriceProducts(favoriteProducts().filter(fits), prefs.order);
   if (query.trim()) {
     // 검색어가 있으면 묶음과 관계없이 전체에서 (위스키 칸에서 "몬테스"를 찾아도 나오게)
-    list = searchProducts(priceProducts(PRODUCTS), query).filter((p) => inBudget(p, prefs.budget));
-    return list;
+    return searchProducts(priceProducts(PRODUCTS), query).filter(fits);
   }
-  return sortPriceProducts(list, prefs.order);
+  return sortPriceProducts(priceProducts(PRODUCTS, prefs.group).filter(fits), prefs.order);
 }
 
 // 브랜드 사전에서 이 묶음의 술 종류 (검색할 때 목록에 없는 브랜드도 가격대를 보여 줌)
@@ -125,7 +125,7 @@ function itemHtml(p) {
 }
 
 function renderPremium() {
-  els.budget.innerHTML = BUDGETS.map((b) => `<button type="button" class="chip" data-budget="${b.id}">${b.label}</button>`).join('');
+  els.budget.innerHTML = `<button type="button" class="chip" data-gift aria-pressed="${prefs.gift}">🎁 선물용</button>` + BUDGETS.map((b) => `<button type="button" class="chip" data-budget="${b.id}">${b.label}</button>`).join('');
   setPressed(els.budget, 'data-budget', prefs.budget);
   setPressed(els.order, 'data-order', prefs.order);
   const list = premiumList();
@@ -133,8 +133,10 @@ function renderPremium() {
   renderRecent();
   if (isFav() && !query.trim() && !list.length) {
     els.items.innerHTML = favoriteIds().length
-      ? '<div class="empty"><strong>이 가격대에는 찜한 술이 없어요</strong>가격대를 "전체"로 바꿔 보세요.</div>'
+      ? '<div class="empty"><strong>이 조건에 맞는 찜한 술이 없어요</strong>가격대를 "전체"로 바꾸거나 🎁 선물용을 꺼 보세요.</div>'
       : '<div class="empty"><strong>아직 찜한 술이 없어요</strong>제품을 눌러 <b>☆ 찜하기</b>를 누르면 여기에 모여요. 사러 가기 전에 "얼마면 싼 편"인지 바로 꺼내 볼 수 있어요.</div>';
+  } else if (!list.length && !query.trim()) {
+    els.items.innerHTML = '<div class="empty"><strong>이 조건에 맞는 술이 없어요</strong>가격대를 바꾸거나 🎁 선물용을 꺼 보세요.</div>';
   } else if (!list.length && !brands.length) {
     els.items.innerHTML = `<div class="empty"><strong>찾는 제품이 없어요</strong>다른 술은 📷 사진·이름으로 알아보면 참고 가격대를 알려드려요.</div>`;
   } else {
@@ -223,6 +225,9 @@ function ensureProduct() {
   return kinds;
 }
 
+// 2026-11-20 → 11/20
+const shortDay = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+
 function renderDaily() {
   const loc = state.location;
   if (!data || !loc) return;
@@ -268,7 +273,7 @@ function renderDaily() {
 
   els.cvs.innerHTML = brands.length
     ? `<h3>🏪 편의점 가격 <small class="muted">전국 공통 (본사 조사)</small></h3>
-       <div class="cvs-grid">${brands.map((b) => `<div><small>${escapeHtml(b.brand)}</small><b>${fmtWon(b.price)}</b>${b.onePlusOne ? '<br><span class="badge good">1+1</span>' : b.discount ? '<br><span class="badge good">할인</span>' : ''}</div>`).join('')}</div>
+       <div class="cvs-grid">${brands.map((b) => `<div><small>${escapeHtml(b.brand)}</small><b>${fmtWon(b.price)}</b>${b.onePlusOne ? '<br><span class="badge good">1+1</span>' : b.discount ? '<br><span class="badge good">할인</span>' : ''}${b.day ? `<br><small>${shortDay(b.day)} 조사</small>` : ''}</div>`).join('')}</div>
        <p class="note">가까운 편의점 어디서나 이 가격이에요. 행사(1+1·2+1)는 매장 앱에서 확인하세요.</p>`
     : '';
   els.cvs.hidden = !brands.length;
@@ -285,9 +290,9 @@ function renderDaily() {
         const rank = prefs.sort === 'price' ? i + 1 : '·';
         return `<button type="button" class="price-row${r.price === stats.min ? ' best' : ''}" data-row="${i}">
           <span class="rank">${rank}</span>
-          <span class="n"><b>${escapeHtml(r.store.n)}</b><small>${escapeHtml(r.store.t)} · ${fmtDistance(r.d)}${r.store.a ? ` · ${escapeHtml(r.store.a)}` : ''}</small></span>
+          <span class="n"><b>${escapeHtml(r.store.n)}</b><small>${escapeHtml(r.store.t)} · ${fmtDistance(r.d)}${r.store.i ? ` · ${shortDay(r.store.i)} 조사` : ''}${r.store.a ? ` · ${escapeHtml(r.store.a)}` : ''}</small></span>
           <span class="p"><b>${fmtWon(r.price)}</b>${
-            r.onePlusOne ? '<small class="cheaper">1+1</small>' : r.discount ? `<small class="cheaper">할인${r.dcEnd ? ` ~${escapeHtml(r.dcEnd.slice(5).replace('-', '/'))}` : ''}</small>` : diff < 0 ? `<small class="cheaper">${fmtWon(-diff)} 싸요</small>` : diff > 0 ? `<small class="pricier">+${fmtWon(diff)}</small>` : '<small class="pricier">보통</small>'
+            r.onePlusOne ? '<small class="cheaper">1+1</small>' : r.discount ? `<small class="cheaper">할인${r.dcEnd ? ` ~${escapeHtml(r.dcEnd.slice(5).replace('-', '/'))}` : ''}</small>` : r.drop ? `<small class="cheaper">▼ ${fmtWon(r.drop)} 내림</small>` : diff < 0 ? `<small class="cheaper">${fmtWon(-diff)} 싸요</small>` : diff > 0 ? `<small class="pricier">+${fmtWon(diff)}</small>` : '<small class="pricier">보통</small>'
           }</span>
         </button>`;
       })
@@ -295,7 +300,8 @@ function renderDaily() {
     els.more.hidden = rows.length <= shown;
     els.more.textContent = `더 보기 (${Math.min(shown, rows.length)} / ${rows.length})`;
   }
-  els.dataLine.innerHTML = `한국소비자원 참가격 <b>${escapeHtml(fmtDay(data.inspectDay))}</b> 조사 가격 · 전국 ${data.stores.length}곳 (대형마트·SSM·백화점) · 매주 금요일 조사<br>조사한 날 가격이라 지금 매장 가격과 다를 수 있어요. 전국 최저 ${fmtWon(stats.nationMin)}, 전국 보통 ${fmtWon(stats.nationMedian)}.`;
+  const older = data.stores.filter((s) => s.i).length;
+  els.dataLine.innerHTML = `한국소비자원 참가격 <b>${escapeHtml(fmtDay(data.inspectDay))}</b> 조사 가격 · 전국 ${data.stores.length}곳 (대형마트·SSM·백화점) · ${surveyEvery(data)} 금요일 조사<br>${older ? `이번 조사에 빠진 ${older}곳은 지난 조사 가격이에요 (매장마다 조사한 날을 적었어요). ` : ''}조사한 날 가격이라 지금 매장 가격과 다를 수 있어요. 전국 최저 ${fmtWon(stats.nationMin)}, 전국 보통 ${fmtWon(stats.nationMedian)}.`;
 }
 
 async function loadDaily() {
@@ -327,6 +333,7 @@ export function initPrices() {
     if (btn && btn.dataset.group !== prefs.group) update({ group: btn.dataset.group });
   });
   els.budget.addEventListener('click', (e) => {
+    if (e.target.closest('[data-gift]')) return update({ gift: !prefs.gift });
     const btn = e.target.closest('[data-budget]');
     if (btn) update({ budget: btn.dataset.budget });
   });

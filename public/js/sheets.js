@@ -1,10 +1,10 @@
 // 상세 화면 (제품, 매장) - 하나의 바텀시트를 같이 씁니다
-import { BUY_BY_CATEGORY, CATEGORY_BY_ID, CHANNELS, SHOP_TYPES, STORE_KINDS, TAG_LABELS } from './content/index.js';
+import { BUY_BY_CATEGORY, CATEGORY_BY_ID, CHANNELS, PRODUCTS, SHOP_TYPES, STORE_KINDS, TAG_LABELS } from './content/index.js';
 import { addRecent, favButtonHtml, toggleFavorite } from './favorites.js';
 import { loadPrices, loadStores } from './data.js';
 import { distanceKm, fmtDistance, walkMinutes } from './lib/geo.js';
 import { comparePrices, matchKcaProducts, nearestStores, pricesAtStore, storeFilter, storesWithin } from './lib/nearby.js';
-import { DUTY_FREE_CATS, VERDICT_LABEL, channelPrices, checkedText, goodPrice, livePriceLinks, priceProducts, saleSeasons, seasonText } from './lib/prices.js';
+import { DUTY_FREE_CATS, VERDICT_LABEL, bottleSizes, channelPrices, checkPrice, checkedText, goodPrice, livePriceLinks, parseWon, priceProducts, saleSeasons, seasonText } from './lib/prices.js';
 import { areaPrefix, mapSearchLinks, placeLinks, placeName } from './place.js';
 import { channelCard } from './render.js';
 import { state } from './state.js';
@@ -46,6 +46,12 @@ export const sheetIsCurrent = (t) => t === token && dialog().open;
 const current = sheetIsCurrent;
 
 export function initSheets() {
+  for (const type of ['input', 'change']) {
+    body().addEventListener(type, (e) => {
+      const box = e.target.closest('[data-check]');
+      if (box) updatePriceCheck(box);
+    });
+  }
   // 시트 안의 앱 내부 링크(#guide/wine 등)를 누르면 시트를 닫고 이동
   body().addEventListener('click', async (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -108,6 +114,9 @@ export function productBuyChannels(product) {
 /** 와인·위스키·양주처럼 공공 가격 자료가 없어서 참고 가격으로 안내하는 제품인지 */
 export const canComparePrice = (product) => priceProducts([product]).length > 0;
 
+/** 공유할 때 같이 보내는 글: "발베니 12년 더블우드 · 9.5만~13.5만원 (10.5만원 이하면 싼 편)" */
+const shareText = (p) => `${p.name} · ${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원${canComparePrice(p) ? ` (${fmtWonShort(goodPrice(p))}원 이하면 싼 편)` : ''}`;
+
 /** focus: 'price' 면 가격 비교를 맨 위에 (최저가 탭에서 열 때) */
 export async function openProduct(product, { focus = '' } = {}) {
   const cat = CATEGORY_BY_ID[product.cat];
@@ -127,6 +136,7 @@ export async function openProduct(product, { focus = '' } = {}) {
         <span class="badge plain">${escapeHtml(product.sub)}</span>
         <span class="badge plain">${escapeHtml(product.country)}</span>
         ${favButtonHtml(product.id)}
+        <button type="button" class="fav-btn share-btn" data-share data-title="${escapeHtml(product.name)}" data-text="${escapeHtml(shareText(product))}" data-hash="#${comparable ? 'prices' : 'find'}/${escapeHtml(product.id)}">공유</button>
       </div>
       <div class="stat-row">
         <div><small>도수</small><b>${product.abv != null ? `${product.abv}도` : '라벨 확인'}</b></div>
@@ -179,6 +189,8 @@ export async function openProduct(product, { focus = '' } = {}) {
 function priceBoxHtml(product) {
   const [lo, hi] = product.price;
   const good = goodPrice(product);
+  // 100만 원이 넘으면 좁은 화면에서 숫자 중간이 끊겨서 "100만원"처럼 짧게
+  const won = (n) => (hi >= 1000000 ? `${fmtWonShort(n)}원` : fmtWon(n));
   const seasons = saleSeasons();
   const extraSeasons = [];
   if (product.cat === 'wine') extraSeasons.push('대형마트 와인 장터: 봄·가을에 열려요 (2026년 가을은 이마트 11월 12~18일, 보틀벙커 11월 12~25일). 날짜는 마트 앱 공지에서');
@@ -186,9 +198,17 @@ function priceBoxHtml(product) {
   return `<div class="sheet-section price-box">
       <h3>얼마면 싸게 사는 걸까? <small>${product.ml ? `${product.ml}ml ` : ''}한 병 기준</small></h3>
       <div class="price-scale">
-        <div class="v-cheap"><small>싼 편</small><b>${fmtWon(good)} 이하</b></div>
-        <div class="v-normal"><small>보통</small><b>~${fmtWon(hi)}</b></div>
-        <div class="v-pricey"><small>비싼 편</small><b>${fmtWon(hi)} 넘게</b></div>
+        <div class="v-cheap"><small>싼 편</small><b>${won(good)} 이하</b></div>
+        <div class="v-normal"><small>보통</small><b>~${won(hi)}</b></div>
+        <div class="v-pricey"><small>비싼 편</small><b>${won(hi)} 넘게</b></div>
+      </div>
+      <div class="price-check" data-check="${escapeHtml(product.id)}">
+        <label for="checkWon">🔍 매장에서 본 가격, 싼 걸까?</label>
+        <div class="check-row">
+          <input id="checkWon" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="예) ${good}">
+          ${bottleSizes(product).length ? `<select id="checkMl" aria-label="병 크기">${bottleSizes(product).map((ml) => `<option value="${ml}"${ml === product.ml ? ' selected' : ''}>${sizeText(ml)}</option>`).join('')}</select>` : ''}
+        </div>
+        <p class="check-out" role="status"></p>
       </div>
       <h4>어디서 얼마쯤 할까 <small>대략적인 값 · 싼 곳부터</small></h4>
       <div class="channel-prices">${channelPrices(product)
@@ -210,6 +230,34 @@ function priceBoxHtml(product) {
         .join('')}</div>
       <p class="note">참고 가격 ${fmtWon(lo)}~${fmtWon(hi)}은 국내 마트·전문점 판매가의 대략적인 범위예요 (${escapeHtml(checkedText(product))}). 판매처별 값은 이 범위를 보통 싼 순서(창고형 마트 → 대형마트 → 전문점 → 편의점·백화점)대로 나눈 짐작이라, 정확한 오늘 가격은 위 사이트에서 확인하세요.</p>
     </div>`;
+}
+
+const sizeText = (ml) => (ml >= 1000 ? `${ml / 1000}L` : `${ml}ml`);
+
+/** 매장에서 본 가격 칸: 적는 대로 싼 편·보통·비싼 편 (병 크기가 다르면 환산) */
+function updatePriceCheck(box) {
+  const product = PRODUCTS.find((p) => p.id === box.dataset.check);
+  const out = box.querySelector('.check-out');
+  const text = box.querySelector('#checkWon').value.trim();
+  const ml = Number(box.querySelector('#checkMl')?.value) || product.ml;
+  out.className = 'check-out';
+  out.textContent = '';
+  if (!text) return;
+  const won = parseWon(text);
+  const r = Number.isFinite(won) ? checkPrice(product, won, ml) : null;
+  if (!r) {
+    // 아직 적는 중일 수 있어서 조용히 안내
+    out.textContent = `이 술은 보통 ${fmtWonShort(product.price[0])}~${fmtWonShort(product.price[1])}원이에요. 가격과 병 크기를 확인해 주세요.`;
+    return;
+  }
+  const read = ml === product.ml ? `${fmtWon(won)}이면 ` : `${sizeText(ml)} ${fmtWon(won)}은 ${sizeText(product.ml)}로 치면 ${fmtWon(r.per)}. `;
+  const verdict = {
+    cheap: r.per < r.good ? `👍 싼 편이에요! 기준보다 ${fmtWon(r.good - r.per)} 싸요.` : '👍 싼 편이에요!',
+    normal: `🙂 보통이에요. ${fmtWon(r.per - r.good)} 더 싸면 싼 편이에요.`,
+    pricey: `🤔 비싼 편이에요. 보통 ${fmtWon(product.price[1])} 안쪽에서 살 수 있어요.`,
+  }[r.verdict];
+  out.classList.add(`v-${r.verdict}`);
+  out.textContent = read + verdict;
 }
 
 /** 판매처마다 내 주변 가장 가까운 곳 ("가까운 곳: 코스트코 양평점 8.7km") */
@@ -336,7 +384,7 @@ export async function openStore(store) {
       if (!list.length || !current(t)) return;
       document.getElementById('sheetStorePrices').innerHTML = `
         <div class="sheet-section">
-          <h3>이 매장 가격 <small>참가격 ${escapeHtml(fmtDay(prices.inspectDay))} 조사</small></h3>
+          <h3>이 매장 가격 <small>참가격 ${escapeHtml(fmtDay(prices.stores.find((s) => s.id === String(store.c))?.i || prices.inspectDay))} 조사</small></h3>
           <div class="price-list">${list
             .map(
               (x) => `<a class="price-row" href="#prices/${escapeHtml(x.product.id)}" style="text-decoration:none">
