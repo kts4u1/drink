@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BRANDS } from '../public/js/content/brands.js';
 import { BUY_BY_CATEGORY, CATEGORY_BY_ID, PRODUCTS } from '../public/js/content/index.js';
-import { analyzeLabel, categoryFromOff, editDistance, extractAttributes, matchBrands, nearHangul, prepText, priceTier, searchBrands } from '../public/js/lib/label.js';
+import { analyzeLabel, brandRange, categoryFromOff, editDistance, extractAttributes, matchBrands, nearHangul, prepText, priceTier, sanePrice, searchBrands } from '../public/js/lib/label.js';
 import { analyzeName, dictionaryLookup, validBarcode } from '../public/js/local-vision.js';
 
 const ctx = { brands: BRANDS, products: PRODUCTS, categories: CATEGORY_BY_ID, buy: BUY_BY_CATEGORY };
@@ -238,4 +238,29 @@ test('제품 목록 고르기: 연수가 다르면 고르지 않고, 블루·15 
   assert.match(analyzeName('맥캘란 18년').name_ko, /18년 셰리/);
   // "더" 없이 적어도 브랜드를 찾음
   assert.match(analyzeName('글렌리벳').name_ko, /글렌리벳/);
+});
+
+test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으로 어림한 값을 보여 줌', async () => {
+  const { BRAND_PRICES, PRICES_CHECKED } = await import('../public/js/content/brand-prices.js');
+  const byName = new Map(BRANDS.map((b) => [b.ko, b]));
+  for (const [ko, [lo, hi, of, kind]] of Object.entries(BRAND_PRICES)) {
+    assert.ok(byName.has(ko), `브랜드 사전에 없는 이름: ${ko}`);
+    assert.ok(Number.isInteger(lo) && lo >= 1000 && hi >= lo, `${ko} 가격`);
+    assert.ok(of, `${ko} 어느 제품 값인지`);
+    assert.ok([undefined, 'box', 'list', 'abroad'].includes(kind), `${ko} 종류`);
+    assert.deepEqual(brandRange(byName.get(ko)), [lo, hi]);
+  }
+  // 발레친 10년 라벨 → 확인한 값과 언제·무엇의 값인지
+  const known = photo('BALLECHIN 10 YEARS SINGLE MALT SCOTCH WHISKY').price;
+  assert.deepEqual([known.krw_low, known.krw_high], BRAND_PRICES['발레친'].slice(0, 2));
+  assert.ok(known.checked && known.basis.includes(PRICES_CHECKED) && known.basis.includes('10년'));
+  // 25년처럼 다른 급이면 10년 값을 보여 주지 않음
+  const older = photo('BALLECHIN 25 YEARS SINGLE MALT SCOTCH WHISKY').price;
+  assert.ok(!older.checked && older.krw_low > known.krw_high && older.basis.includes('어림'));
+  // 확인 못 한 브랜드는 어림이라고 알려 줌
+  const guess = BRANDS.find((b) => b.ko === '아르망 루소');
+  assert.ok(!guess.shop && brandRange(guess)[0] > 0);
+  // 750ml 큰 병 맥주처럼 비싼 값도 확인한 값이면 맥주 가격대로 바꾸지 않음
+  const big = { category: 'beer', price: { krw_low: 12900, krw_high: 25000, checked: true } };
+  assert.equal(sanePrice(big, '맥주'), big);
 });

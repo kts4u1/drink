@@ -452,7 +452,7 @@ function renderResult(result, { thumb, text, model: usedModel, cached, method = 
       </div>
       ${result.food_pairing.length ? `<div class="sheet-section"><h3>어울리는 음식</h3><div class="pill-row">${result.food_pairing.map((f) => `<span class="tag food">${escapeHtml(f)}</span>`).join('')}</div></div>` : ''}
       <div class="sheet-section">
-        <h3>가격 <small>${isAi ? 'AI 추정' : '등급별 대략적인 값'} · 실제와 다를 수 있어요</small></h3>
+        <h3>가격 <small>${isAi ? 'AI 추정' : p.checked ? '판매처에서 확인한 값' : '대략적인 값'} · 실제와 다를 수 있어요</small></h3>
         ${p.krw_low ? `<p class="snap-price">${escapeHtml(fmtPriceRange([p.krw_low, p.krw_high]))}</p>` : '<p>가격을 추정하지 못했어요.</p>'}
         ${p.basis ? `<p class="note">기준: ${escapeHtml(p.basis)}</p>` : ''}
         ${p.note ? `<p class="note">${escapeHtml(p.note)}</p>` : ''}

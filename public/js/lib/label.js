@@ -360,8 +360,9 @@ export const TIER_RANGES = {
   traditional: { 1: [1500, 20000], 2: [20000, 60000], 3: [60000, 150000] },
 };
 
-/** 브랜드 대표 제품의 대략적인 가격대 [최저, 최고] */
+/** 브랜드 가격대 [최저, 최고]: 판매처에서 확인한 값(shop)이 있으면 그 값, 없으면 등급(tier)으로 어림 */
 export function brandRange(brand) {
+  if (brand.shop) return brand.shop.range;
   const ranges = TIER_RANGES[brand.cat] || TIER_RANGES.default;
   return ranges[brand.tier] || ranges[1];
 }
@@ -396,7 +397,7 @@ const PRICE_CEILING = { beer: 20000, soju: 30000, cocktail: 15000 };
 export function sanePrice(result, catName = '') {
   const ceiling = PRICE_CEILING[result?.category];
   const p = result?.price;
-  if (!ceiling || !p || !(p.krw_high > ceiling || p.krw_low > ceiling)) return result;
+  if (!ceiling || !p || p.checked || !(p.krw_high > ceiling || p.krw_low > ceiling)) return result;
   const fixed = categoryPrice(result.category, catName);
   const won = (n) => (n >= 10000 ? `${Math.round(n / 1000) / 10}만` : n.toLocaleString('ko-KR'));
   return { ...result, price: { ...fixed, note: `처음 짐작한 가격(${won(p.krw_low)}~${won(p.krw_high)} 원)이 ${catName || '이 종류'} 가격과 맞지 않아 흔한 가격대로 바꿨어요.` } };
@@ -616,12 +617,16 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
   let price = { krw_low: 0, krw_high: 0, basis: '', note: '' };
   if (product?.price) {
     price = { krw_low: product.price[0], krw_high: product.price[1], basis: `앱 제품 목록의 참고 가격대 (${product.name}, ${product.src === 'cvs' ? '편의점 정가' : '대형마트·전문점 기준'})`, note: product.src === 'cvs' ? '대형마트나 묶음 행사 때는 더 쌀 수 있어요.' : '행사·창고형 마트·면세점에서 더 쌀 수 있어요.' };
+  } else if (brand?.shop && priceTier(brand, cat, attrs, all) === (brand.tier || 1)) {
+    const { range, of, kind, when } = brand.shop;
+    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: '국내 값을 못 찾아 해외 값을 원으로 바꿨어요. 세금이 붙어 국내에서는 더 비싸요. ' }[kind] || '';
+    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? '해외' : '국내'} 판매가 (${brand.ko} ${of})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
   } else if (brand?.tier) {
     const ranges = TIER_RANGES[cat] || TIER_RANGES.default;
     const tier = priceTier(brand, cat, attrs, all);
     const r = ranges[tier] || ranges[brand.tier] || ranges[1];
     const what = tier > brand.tier ? `${brand.ko} ${attrs.age ? `${attrs.age}년` : 'XO'}급` : `${brand.ko} 대표 제품`;
-    if (r) price = { krw_low: r[0], krw_high: r[1], basis: `${what} 기준의 대략적인 가격대`, note: '숙성 연수·라인·용량에 따라 크게 달라요. 정확한 가격은 검색으로 확인하세요.' };
+    if (r) price = { krw_low: r[0], krw_high: r[1], basis: `${what}의 등급으로 어림잡은 가격대`, note: '숙성 연수·라인·용량에 따라 크게 달라요. 정확한 가격은 검색으로 확인하세요.' };
   } else if (cat) {
     price = categoryPrice(cat, category?.name);
   }

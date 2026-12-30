@@ -50,7 +50,7 @@ export function normalizeResult(raw = {}) {
       tips: s(r.how_to_drink?.tips, 400),
     },
     food_pairing: list(r.food_pairing, 6, 80),
-    price: { krw_low: low, krw_high: high, basis: s(r.price?.basis, 200), note: s(r.price?.note, 300) },
+    price: { krw_low: low, krw_high: high, basis: s(r.price?.basis, 200), note: s(r.price?.note, 300), ...(r.price?.checked === true && { checked: true }) },
     where_to_buy: s(r.where_to_buy, 400),
     similar: (Array.isArray(r.similar) ? r.similar : [])
       .map((x) => ({ name: s(x?.name, 100), why: s(x?.why, 200) }))

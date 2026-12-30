@@ -25,6 +25,7 @@ const SHELL = [
   'js/sool.js',
   'js/content/brands.js',
   'js/content/brands-more.js',
+  'js/content/brand-prices.js',
   'js/content/brands-world.js',
   'js/content/brand-lines.js',
   'js/content/cocktails.js',

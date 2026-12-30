@@ -2,10 +2,11 @@
 //
 // B(한국어 이름, [라벨에 쓰이는 이름들], 종류, 스타일, 원산지, 설명, { notes 맛, flagship 대표 제품, tier 가격대, sweet, body })
 //  - 라벨 이름은 소문자·영문 위주로, 악센트(é)는 빼고 적어요. 한글 수입사 스티커에 쓰이는 한글 이름도 같이 맞춰 봅니다.
-//  - tier: 대표 제품(700~750ml) 가격대 1=3만원 이하 · 2=3~7만원 · 3=7~20만원 · 4=20만원 이상 (대략)
+//  - tier: 대표 제품(700~750ml) 가격대 1=3만원 이하 · 2=3~7만원 · 3=7~20만원 · 4=20만원 이상 (대략. 실제 판매가를 확인한 브랜드는 brand-prices.js 의 값을 보여 줌)
 //  - sweet / body: 1~5 (대표 제품 기준 대략)
 // 틀린 정보가 있으면 여기서 고치면 됩니다.
 import { BRAND_LINES } from './brand-lines.js';
+import { BRAND_PRICES, PRICES_CHECKED } from './brand-prices.js';
 import { MORE_BRANDS } from './brands-more.js';
 import { WORLD_BRANDS } from './brands-world.js';
 
@@ -842,8 +843,13 @@ const BASE = [
   B('카쿠 하이볼', ['kaku highball', '角ハイボール'], 'cocktail', '하이볼 RTD', '일본', '산토리 가쿠빈 위스키로 만든 캔 하이볼이에요.', { notes: '위스키, 레몬, 탄산', tier: 1, sweet: 2, body: 1 }),
 ];
 
-// brands-more.js 의 브랜드와, brand-lines.js 의 다른 표기(also)·제품 줄(lines)을 합친 사전
+// brands-more.js 의 브랜드와, brand-lines.js 의 다른 표기(also)·제품 줄(lines), brand-prices.js 의 실제 판매가(shop)를 합친 사전
 export const BRANDS = [...BASE, ...MORE_BRANDS, ...WORLD_BRANDS].map((b) => {
   const extra = BRAND_LINES[b.ko];
-  return extra ? { ...b, also: [...(b.also || []), ...extra.also], lines: extra.lines } : b;
+  const paid = BRAND_PRICES[b.ko];
+  return {
+    ...b,
+    ...(extra && { also: [...(b.also || []), ...extra.also], lines: extra.lines }),
+    ...(paid && { shop: { range: [paid[0], paid[1]], of: paid[2], kind: paid[3] || '', when: PRICES_CHECKED } }),
+  };
 });
