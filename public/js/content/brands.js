@@ -7,6 +7,7 @@
 // 틀린 정보가 있으면 여기서 고치면 됩니다.
 import { BRAND_LINES } from './brand-lines.js';
 import { MORE_BRANDS } from './brands-more.js';
+import { WORLD_BRANDS } from './brands-world.js';
 
 const B = (ko, names, cat, style, origin, desc, extra = {}) => ({ ko, names, cat, style, origin, desc, ...extra });
 
@@ -842,7 +843,7 @@ const BASE = [
 ];
 
 // brands-more.js 의 브랜드와, brand-lines.js 의 다른 표기(also)·제품 줄(lines)을 합친 사전
-export const BRANDS = [...BASE, ...MORE_BRANDS].map((b) => {
+export const BRANDS = [...BASE, ...MORE_BRANDS, ...WORLD_BRANDS].map((b) => {
   const extra = BRAND_LINES[b.ko];
   return extra ? { ...b, also: [...(b.also || []), ...extra.also], lines: extra.lines } : b;
 });

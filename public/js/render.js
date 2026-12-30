@@ -38,6 +38,22 @@ export function channelCard(chId, { why, score, nearHtml = '' } = {}) {
     </div>`;
 }
 
+/** 칵테일 만드는 법 카드 하나 */
+export function recipeCard(r) {
+  return `<div class="recipe">
+    <h3>${escapeHtml(r.name)} <span class="badge plain">${escapeHtml(r.base)}</span></h3>
+    <ol>${r.recipe.map((step) => `<li>${rich(step)}</li>`).join('')}</ol>
+    ${r.tip ? `<p class="tip">${rich(r.tip)}</p>` : ''}
+  </div>`;
+}
+
+/** 칵테일 여러 개: 이름만 보이고 누르면 만드는 법이 펼쳐짐 */
+export function recipeList(recipes) {
+  return `<div class="recipe-list">${recipes
+    .map((r) => `<details><summary><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.base)}</small></summary><ol>${r.recipe.map((step) => `<li>${rich(step)}</li>`).join('')}</ol>${r.tip ? `<p class="tip">${rich(r.tip)}</p>` : ''}</details>`)
+    .join('')}</div>`;
+}
+
 export function renderSection(sec) {
   const parts = [];
   if (sec.lead) parts.push(`<p class="lead">${rich(sec.lead)}</p>`);
@@ -70,19 +86,8 @@ export function renderSection(sec) {
   if (sec.tiers) {
     parts.push(`<div class="tiers">${sec.tiers.map((t) => `<div><b>${escapeHtml(t.range)}</b><span>${rich(t.desc)}</span></div>`).join('')}</div>`);
   }
-  if (sec.recipes) {
-    parts.push(
-      `<div class="recipes">${sec.recipes
-        .map(
-          (r) => `<div class="recipe">
-            <h3>${escapeHtml(r.name)} <span class="badge plain">${escapeHtml(r.base)}</span></h3>
-            <ol>${r.recipe.map((step) => `<li>${rich(step)}</li>`).join('')}</ol>
-            ${r.tip ? `<p class="tip">${rich(r.tip)}</p>` : ''}
-          </div>`,
-        )
-        .join('')}</div>`,
-    );
-  }
+  if (sec.recipes) parts.push(`<div class="recipes">${sec.recipes.map(recipeCard).join('')}</div>`);
+  if (sec.recipeList) parts.push(recipeList(sec.recipeList));
   if (sec.channels) parts.push(`<div class="channel-list">${sec.channels.map((id) => channelCard(id)).join('')}</div>`);
   if (sec.list) parts.push(`<ul class="bullets">${sec.list.map((li) => `<li>${rich(li)}</li>`).join('')}</ul>`);
   if (sec.faq) {

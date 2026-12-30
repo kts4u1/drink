@@ -12,6 +12,7 @@ import { OCR_DOWNLOAD_MB, analyzeLocally, analyzeName, dictionaryLookup, worldLo
 import { mapSearchLinks } from './place.js';
 import { channelCard } from './render.js';
 import { SHOP_WORDS, fillProductKca, fillProductNearby, openProduct, openSheet, sheetIsCurrent } from './sheets.js';
+import { openSoolByName } from './sool.js';
 import { CATEGORY_COLORS, ICON, escapeHtml, fmtPriceRange, fmtWonRange, storage, toast } from './util.js';
 
 const MAX_PHOTOS = 3;
@@ -292,6 +293,8 @@ export async function askText(text) {
     toast('술 이름을 두 글자 이상 적어 주세요.');
     return;
   }
+  // 이름이 똑같은 우리 술이 있으면 그 자료를 (브랜드 사전은 그 양조장의 대표 제품만 알려 줌)
+  if (!busy && (await openSoolByName(q))) return;
   const dict = dictionaryLookup(q);
   if (dict) {
     saveHistory({ result: dict, thumb: null, text: q, model: null, method: 'brand' });

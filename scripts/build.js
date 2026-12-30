@@ -1,6 +1,6 @@
 // GitHub Pages 에 올릴 dist/ 만들기
 //   dist/            public/ 의 화면 파일
-//   dist/data/       data/stores.json, data/prices.json
+//   dist/data/       data/stores.json, data/prices.json, data/sool.json
 //   dist/vendor/     지도 라이브러리(Leaflet)
 // 데이터를 새로 받으려면 먼저 npm run data:update
 import fs from 'node:fs/promises';
@@ -17,7 +17,7 @@ async function main() {
   await fs.cp(path.join(ROOT, 'public'), DIST, { recursive: true });
 
   await fs.mkdir(path.join(DIST, 'data'), { recursive: true });
-  for (const file of ['stores.json', 'prices.json']) {
+  for (const file of ['stores.json', 'prices.json', 'sool.json']) {
     const src = path.join(ROOT, 'data', file);
     const text = await fs.readFile(src, 'utf8');
     JSON.parse(text); // 깨진 파일이면 여기서 멈춤

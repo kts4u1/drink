@@ -1,23 +1,27 @@
 // 술 찾기 탭: 제품 검색 → 상세(맛·참고 가격·어디서 사면 좋을지·내 주변 살 곳)
 import { BRANDS } from './content/brands.js';
-import { CATEGORIES, CATEGORY_BY_ID, GLOSSARY, PRODUCTS } from './content/index.js';
+import { CATEGORIES, CATEGORY_BY_ID, PRODUCTS } from './content/index.js';
 import { favoriteIds } from './favorites.js';
-import { searchCategories, searchTerms } from './lib/search.js';
+import { searchCategories } from './lib/search.js';
 import { mapSearchLinks } from './place.js';
 import { openProduct } from './sheets.js';
+import { allSool, findSool, soolBlock, soolFits } from './sool.js';
 import { debounce, escapeHtml, setPressed, storage } from './util.js';
-import { brandCard, findDrinks, productCard, searchNote } from './view-guide.js';
+import { brandCard, cocktailBlock, findDrinks, productCard, searchNote, termBlock } from './view-guide.js';
 
 const PAGE = 24;
 
 const prefs = { cat: 'all', sort: 'recommend', ...storage.get('findPrefs', {}) };
 let query = '';
 let shown = PAGE;
+let soolShown = 0; // 우리 술 "더 보기"로 늘린 개수
 
 const els = {};
 
 function filtered() {
   const found = query ? findDrinks(query) : null;
+  const sool = query ? findSool(query) : prefs.cat === 'traditional' ? allSool() : null;
+  if (found && soolFits(found, sool)) Object.assign(found, { products: [], near: [], brands: [], ignored: [], fuzzy: false });
   let list = found ? (found.products.length ? found.products : found.near) : [...PRODUCTS];
   let brands = found ? found.brands : [];
   const counts = {};
@@ -25,6 +29,11 @@ function filtered() {
   const favs = new Set(favoriteIds());
   for (const { brand } of brands) counts[brand.cat] = (counts[brand.cat] || 0) + 1;
   counts.fav = list.filter((p) => favs.has(p.id)).length;
+  // 우리 술 자료: 검색어가 있거나, 전통주 칸을 골랐을 때 (전통주 1,200여 종을 처음부터 받지 않게)
+  const drinks = query ? cocktailBlock(query) : '';
+  // 이름이 조금 비슷할 뿐이면 다른 결과가 하나도 없을 때만
+  const soolList = sool && (sool.strong || (!list.length && !brands.length && !drinks)) ? sool.list : [];
+  if (query && soolList.length) counts.traditional = (counts.traditional || 0) + soolList.length;
   if (prefs.cat === 'fav') list = list.filter((p) => favs.has(p.id));
   // 고른 종류가 이번 결과에 없으면 전체로
   else if (prefs.cat !== 'all' && counts[prefs.cat]) list = list.filter((p) => p.cat === prefs.cat);
@@ -38,7 +47,8 @@ function filtered() {
     list = [...list].sort((a, b) => order[a.cat] - order[b.cat] || Number(b.tags?.includes('beginner')) - Number(a.tags?.includes('beginner')));
   }
   const { fav, ...byCat } = counts;
-  return { list, brands, found, counts, total: Object.values(byCat).reduce((a, b) => a + b, 0) };
+  const showSool = prefs.cat === 'all' || prefs.cat === 'traditional' || !counts[prefs.cat] ? soolList : [];
+  return { list, brands, found, drinks, sool: showSool, loading: Boolean(sool?.loading), counts, total: Object.values(byCat).reduce((a, b) => a + b, 0) };
 }
 
 function renderCats(counts, total) {
@@ -51,34 +61,38 @@ function renderCats(counts, total) {
 }
 
 function render() {
-  const { list, brands, found, counts, total } = filtered();
+  const { list, brands, found, drinks, sool, loading, counts, total } = filtered();
   renderCats(counts, total);
   els.sort.value = prefs.sort;
 
   // 목록에 없는 술도 많으니 검색어가 있으면 결과 아래에 늘 자세히 알아볼 수 있게 (세계 술 데이터·무료 AI)
   els.ask.innerHTML = query.length >= 2
-    ? `<button type="button" class="ask-ai" data-ask="${escapeHtml(query)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query)}" 자세히 알아보기</b><small>${list.length || brands.length ? '찾는 술이 위에 없으면 눌러 보세요. ' : ''}세계 와인 10만 개와 무료 AI로 종류·맛·가격대를 알려줘요</small></span></button>`
+    ? `<button type="button" class="ask-ai" data-ask="${escapeHtml(query)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query)}" 자세히 알아보기</b><small>${list.length || brands.length || sool.length ? '찾는 술이 위에 없으면 눌러 보세요. ' : ''}세계 와인 10만 개와 무료 AI로 종류·맛·가격대를 알려줘요</small></span></button>`
     : '';
   els.brands.innerHTML = brands.length
     ? `<h3 class="list-sub">브랜드 사전 <small>제품 목록에 없는 술도 맛·가격대를 볼 수 있어요</small></h3>${brands.map(brandCard).join('')}`
     : '';
 
-  // 검색어에 맞는 백과 글·용어
+  els.sool.innerHTML = soolBlock(sool, soolShown || (list.length ? 4 : 12));
+
+  // 검색어에 맞는 백과 글, 용어 풀이, 칵테일 만드는 법
   const related = query ? searchCategories(CATEGORIES, query).slice(0, 3) : [];
-  const terms = query ? searchTerms(GLOSSARY, query).slice(0, 2) : [];
+  const terms = query ? termBlock(query) : '';
   els.related.innerHTML =
-    related.length || terms.length
-      ? `<div class="notice" style="background:var(--brand-weak)">📖 ${[
-          ...related.map((c) => `<a class="text-link" href="#guide/${c.id}">${escapeHtml(c.name)} 알아보기</a>`),
-          ...terms.map((t) => `<b>${escapeHtml(t.term)}</b>: ${escapeHtml(t.desc.replace(/<[^>]+>/g, ''))}`),
-        ].join(' · ')}</div>`
-      : '';
+    (related.length ? `<div class="notice" style="background:var(--brand-weak)">📖 ${related.map((c) => `<a class="text-link" href="#guide/${c.id}">${escapeHtml(c.name)} 알아보기</a>`).join(' · ')}</div>` : '') + terms + drinks;
 
   if (!list.length) {
     els.more.hidden = true;
-    if (brands.length) {
-      els.summary.innerHTML = `<strong>"${escapeHtml(query)}"</strong> 브랜드 <strong>${brands.length}곳</strong>${searchNote(found)}`;
+    if (brands.length || sool.length) {
+      const parts = [sool.length ? `우리 술 <strong>${sool.length.toLocaleString('ko-KR')}종</strong>` : '', brands.length ? `브랜드 <strong>${brands.length}곳</strong>` : ''].filter(Boolean);
+      els.summary.innerHTML = `<strong>"${escapeHtml(query)}"</strong> ${parts.join(' · ')}${brands.length ? searchNote(found) : ''}`;
       els.list.innerHTML = '';
+      return;
+    }
+    // 용어나 칵테일을 찾은 것이면 위에 답이 나와 있음
+    if (terms || drinks || loading) {
+      els.summary.innerHTML = '';
+      els.list.innerHTML = loading && !terms && !drinks ? '<div class="empty">우리 술 자료에서 찾는 중이에요…</div>' : '';
       return;
     }
     const links = mapSearchLinks('보틀샵');
@@ -91,14 +105,14 @@ function render() {
     return;
   }
   const catName = prefs.cat === 'all' ? '' : prefs.cat === 'fav' ? '찜한 술 ' : `${CATEGORY_BY_ID[prefs.cat].name} `;
-  els.summary.innerHTML = `${query ? `<strong>"${escapeHtml(query)}"</strong> ` : ''}${escapeHtml(catName)}<strong>${list.length}개</strong>${brands.length ? ` · 브랜드 <strong>${brands.length}곳</strong>` : ''} <span class="muted">· 가격은 대략적인 참고 가격대예요</span>${found ? searchNote(found) : ''}`;
+  els.summary.innerHTML = `${query ? `<strong>"${escapeHtml(query)}"</strong> ` : ''}${escapeHtml(catName)}<strong>${list.length}개</strong>${query && sool.length ? ` · 우리 술 <strong>${sool.length.toLocaleString('ko-KR')}종</strong>` : ''}${brands.length ? ` · 브랜드 <strong>${brands.length}곳</strong>` : ''} <span class="muted">· 가격은 대략적인 참고 가격대예요</span>${found ? searchNote(found) : ''}`;
   els.list.innerHTML = list.slice(0, shown).map((p) => productCard(p)).join('');
   els.more.hidden = list.length <= shown;
   els.more.textContent = `더 보기 (${Math.min(shown, list.length)} / ${list.length})`;
 }
 
 export function initFind() {
-  for (const id of ['findSearch', 'findCats', 'findSort', 'findAsk', 'findRelated', 'findSummary', 'findList', 'findMore', 'findBrands']) {
+  for (const id of ['findSearch', 'findCats', 'findSort', 'findAsk', 'findRelated', 'findSummary', 'findList', 'findMore', 'findSool', 'findBrands']) {
     els[id.replace('find', '').toLowerCase()] = document.getElementById(id);
   }
   const count = document.getElementById('findBrandCount');
@@ -110,6 +124,7 @@ export function initFind() {
     debounce(() => {
       query = els.search.value.trim();
       shown = PAGE;
+      soolShown = 0;
       prefs.cat = 'all';
       render();
     }, 150),
@@ -119,12 +134,22 @@ export function initFind() {
     if (!btn) return;
     prefs.cat = btn.dataset.cat;
     shown = PAGE;
+    soolShown = 0;
     save();
     render();
   });
   // 제품 화면에서 찜을 바꾸면 "⭐ 찜" 칩과 별표도 새로
   document.addEventListener('favorites:change', () => {
     if (!document.getElementById('view-find').hidden) render();
+  });
+  // 우리 술 자료를 다 받으면 다시 (처음 한 번)
+  document.addEventListener('sool:ready', () => {
+    if (query || prefs.cat === 'traditional') render();
+  });
+  els.sool.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-sool-more]')) return;
+    soolShown = (soolShown || 12) + 24;
+    render();
   });
   els.sort.addEventListener('change', () => {
     prefs.sort = els.sort.value;
@@ -141,6 +166,7 @@ export function initFind() {
     if (!more) return;
     query = els.search.value = more.dataset.findQuery;
     shown = PAGE;
+    soolShown = 0;
     prefs.cat = 'all';
     render();
   });

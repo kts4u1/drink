@@ -229,7 +229,7 @@ function priceBoxHtml(product) {
         )
         .join('')}</div>
       ${product.buyNote ? `<p class="note warn">${escapeHtml(product.buyNote)}</p>` : ''}
-      ${DUTY_FREE_CATS.has(product.cat) ? '<p class="tip">✈️ <b>면세점</b>: 출국할 때 1인 2병(합계 2L·400달러)까지 세금 없이 살 수 있어요. 할인 행사 때는 가장 싸지만 정가는 시중보다 비쌀 때도 있으니, 같은 용량으로 비교해 보세요.</p>' : ''}
+      ${DUTY_FREE_CATS.has(product.cat) ? '<p class="tip">✈️ <b>면세점</b>: 1인당 합계 2L·400달러까지 세금 없이 살 수 있어요. 할인 행사 때는 가장 싸지만 정가는 시중보다 비쌀 때도 있으니, 같은 용량으로 비교해 보세요.</p>' : ''}
       <h4>📅 싸게 사기 좋은 때</h4>
       <ul class="season-list">${seasons.map((x) => `<li class="${x.active ? 'on' : ''}">${escapeHtml(seasonText(x))}</li>`).join('')}${extraSeasons.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
       <h4>오늘 가격 확인하기 <small>다른 사이트에서 열려요</small></h4>

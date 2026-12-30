@@ -6,11 +6,14 @@ import { fmtDistance } from './lib/geo.js';
 import { nearestStores } from './lib/nearby.js';
 import { QUESTIONS, recommend, topCategories } from './lib/quiz.js';
 import { BRANDS } from './content/brands.js';
+import { COCKTAILS } from './content/cocktails.js';
+import { searchCocktails } from './lib/cocktail-search.js';
 import { searchDrinks } from './lib/drink-search.js';
 import { brandRange } from './lib/label.js';
-import { searchCategories, searchTerms } from './lib/search.js';
-import { channelCard, renderSection, rich } from './render.js';
+import { matchTerms, searchCategories, searchTerms } from './lib/search.js';
+import { channelCard, recipeCard, recipeList, renderSection, rich } from './render.js';
 import { openProduct, openStore } from './sheets.js';
+import { findSool, soolBlock, soolFits } from './sool.js';
 import { state } from './state.js';
 import { CATEGORY_COLORS, ICON, debounce, escapeHtml, fmtAbv, fmtPriceRange, fmtWonRange } from './util.js';
 
@@ -18,6 +21,7 @@ const root = () => document.getElementById('view-guide');
 let quizAnswers = {};
 let quizStep = 0;
 let lastQuery = '';
+let soolShown = 0; // 우리 술 "더 보기"로 늘린 개수
 
 const color = (catId) => CATEGORY_COLORS[catId] || 'var(--brand)';
 
@@ -37,7 +41,12 @@ export function productCard(p, extra = '') {
 }
 
 /** 앱 제품 목록과 브랜드 사전을 함께 찾기 */
-export const findDrinks = (query, opts) => searchDrinks({ products: PRODUCTS, brands: BRANDS }, query, opts);
+export function findDrinks(query, opts) {
+  const found = searchDrinks({ products: PRODUCTS, brands: BRANDS }, query, opts);
+  // 비슷한 소리로 짐작한 술보다 딱 맞는 용어·칵테일이 먼저 ("콜키지" → 그르기치 ✕)
+  if (found.fuzzy && (matchTerms(GLOSSARY, query).length || searchCocktails(COCKTAILS, query).list.length)) Object.assign(found, { products: [], near: [], brands: [], fuzzy: false });
+  return found;
+}
 
 /** 브랜드 사전에서 찾은 술 한 줄 (누르면 snap.js 가 브랜드 설명을 열어 줌). line: "애플"처럼 찾은 제품 줄 */
 export function brandCard({ brand, line }) {
@@ -58,6 +67,20 @@ export function searchNote({ products, near, ignored, fuzzy }) {
   if (fuzzy) notes.push('똑같은 이름은 없어서 비슷한 이름을 찾았어요.');
   if (!products.length && near.length) notes.push('딱 맞는 제품은 목록에 없어서 같은 브랜드의 다른 제품을 보여드려요.');
   return notes.length ? `<p class="search-note">💡 ${notes.join(' ')}</p>` : '';
+}
+
+/** 칵테일 이름으로 찾은 레시피: 한두 개면 바로 펼치고, 많으면 이름만 */
+export function cocktailBlock(query) {
+  const { list, all } = searchCocktails(COCKTAILS, query);
+  if (!list.length) return '';
+  const body = list.length <= 2 ? `<div class="recipes">${list.map(recipeCard).join('')}</div>` : recipeList(list.slice(0, 20));
+  return `<h3 class="list-sub">🍹 ${all ? '칵테일 레시피' : '만드는 법'} <small>${list.length > 2 ? '이름을 누르면 펼쳐져요 · ' : ''}<a class="text-link" href="#guide/cocktail">레시피 ${COCKTAILS.length}가지 모두 보기</a></small></h3>${body}`;
+}
+
+/** 검색어와 바로 맞는 용어 풀이 */
+export function termBlock(query, limit = 2) {
+  const terms = matchTerms(GLOSSARY, query, limit);
+  return terms.length ? `<div class="terms">${terms.map((t) => `<div><b>📖 ${escapeHtml(t.term)}</b><p>${rich(t.desc)}</p></div>`).join('')}</div>` : '';
 }
 
 function catCard(c) {
@@ -110,6 +133,7 @@ function renderHome() {
 }
 
 function renderSearch(query) {
+  if (query.trim() !== lastQuery) soolShown = 0;
   lastQuery = query.trim();
   const box = document.getElementById('guideResults');
   const home = document.getElementById('guideHome');
@@ -121,18 +145,31 @@ function renderSearch(query) {
   home.hidden = true;
   const cats = searchCategories(CATEGORIES, lastQuery).slice(0, 4);
   const found = findDrinks(lastQuery, { brandLimit: 6 });
+  const sool = findSool(lastQuery);
+  if (soolFits(found, sool)) Object.assign(found, { products: [], near: [], brands: [], ignored: [], fuzzy: false });
   const all = found.products.length ? found.products : found.near;
   const prods = all.slice(0, 8);
   const terms = searchTerms(GLOSSARY, lastQuery).slice(0, 6);
-  if (!cats.length && !prods.length && !terms.length && !found.brands.length) {
+  const drinks = cocktailBlock(lastQuery);
+  const none = !cats.length && !prods.length && !terms.length && !found.brands.length && !drinks;
+  const soolList = sool.strong || none ? sool.list : [];
+  if (none && sool.loading) {
+    box.innerHTML = '<div class="empty">우리 술 자료에서 찾는 중이에요…</div>';
+    return;
+  }
+  if (none && !soolList.length) {
     box.innerHTML = `<div class="empty"><strong>"${escapeHtml(lastQuery)}"에 대한 내용이 백과에는 없어요</strong>브랜드 사전에서 알아보거나 직접 검색해 보세요.<br>
       <button type="button" class="ask-ai" style="margin-top:12px" data-ask="${escapeHtml(lastQuery)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(lastQuery)}" 자세히 알아보기</b></span></button>
       <a class="text-button" style="display:inline-block;margin-top:12px;text-decoration:none" href="https://search.naver.com/search.naver?query=${encodeURIComponent(lastQuery)}" target="_blank" rel="noopener">네이버에서 "${escapeHtml(lastQuery)}" 검색</a></div>`;
     return;
   }
+  // 우리 술 이름이나 지역·재료로 찾았으면 브랜드 사전보다 먼저
+  const soolHtml = soolList.length ? `<div class="brand-list">${soolBlock(soolList, soolShown || (prods.length ? 4 : 8))}</div>` : '';
   box.innerHTML = `
+    ${drinks ? `<div class="find-extra">${drinks}</div>` : ''}
     ${cats.length ? `<h2 class="section-title">술 종류</h2><div class="cat-grid">${cats.map(catCard).join('')}</div>` : ''}
     ${prods.length ? `<h2 class="section-title">제품 <small>참고 가격</small></h2>${searchNote(found)}<div class="card-list">${prods.map((p) => productCard(p)).join('')}</div>${all.length > prods.length ? `<a class="more-button" href="#find" data-find-query="${escapeHtml(lastQuery)}">제품 ${all.length}개 모두 보기</a>` : ''}` : ''}
+    ${soolHtml}
     ${found.brands.length ? `<h2 class="section-title">브랜드 사전 <small>눌러서 자세히</small></h2>${prods.length ? '' : searchNote(found)}<div class="brand-list">${found.brands.map(brandCard).join('')}</div>` : ''}
     ${terms.length ? `<h2 class="section-title">용어</h2><div class="terms">${terms.map((t) => `<div><b>${escapeHtml(t.term)}</b><p>${rich(t.desc)}</p></div>`).join('')}</div>` : ''}`;
 }
@@ -310,6 +347,10 @@ export function showGuide(sub = '') {
 
 export function initGuide() {
   const el = root();
+  // 우리 술 자료를 다 받으면 검색 결과를 다시 (첫 검색 때만)
+  document.addEventListener('sool:ready', () => {
+    if (lastQuery && document.getElementById('guideResults')) renderSearch(lastQuery);
+  });
   el.addEventListener('click', async (e) => {
     const scroll = e.target.closest('[data-scroll]');
     if (scroll) {
@@ -335,6 +376,11 @@ export function initGuide() {
       quizStep = 0;
       renderQuiz();
       window.scrollTo({ top: 0 });
+      return;
+    }
+    if (e.target.closest('[data-sool-more]')) {
+      soolShown = (soolShown || 8) + 24;
+      renderSearch(lastQuery);
       return;
     }
     const prod = e.target.closest('[data-product]');

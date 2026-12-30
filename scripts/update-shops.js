@@ -12,72 +12,17 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { downloadFile, fileInfo } from './lib/datagokr.js';
 import { SEMAS_DATASET, SEMAS_PAGE, SEMAS_SOURCE, mergeShops, parseCsvLine, semasShop } from './lib/semas.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
-const SITE = 'https://www.data.go.kr';
-const UA = 'Mozilla/5.0 (sulsul-data-update; +https://github.com/kts4u1/drink)';
 const log = (...a) => console.log('[shops]', ...a);
 
-// ---------- 공공데이터포털에서 받기 ----------
-
-function cookieJar() {
-  const jar = new Map();
-  return {
-    take(res) {
-      for (const c of res.headers.getSetCookie?.() || []) {
-        const [pair] = c.split(';');
-        const i = pair.indexOf('=');
-        if (i > 0) jar.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
-      }
-    },
-    header: () => [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
-  };
-}
-
-/** 파일 정보 (기준일·첨부파일 번호). 받지는 않음 */
-export async function semasFileInfo() {
-  const jar = cookieJar();
-  const page = await fetch(SEMAS_PAGE, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
-  jar.take(page);
-  const html = await page.text();
-  const m = html.match(/fn_fileDataDown\('(\d+)',\s*'(uddi:[^']+)'/);
-  if (!m) throw new Error('공공데이터포털 페이지 형식이 바뀌었어요 (다운로드 버튼을 못 찾음)');
-  const form = new URLSearchParams({ publicDataDetailPk: m[2], publicDataPk: m[1], atchFileId: '', fileDetailSn: '1', publicDataTyCode: 'PR0051' });
-  const res = await fetch(`${SITE}/tcs/dss/selectFileDataDownload.do`, {
-    method: 'POST',
-    headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: SEMAS_PAGE, Cookie: jar.header() },
-    body: form,
-    signal: AbortSignal.timeout(60000),
-  });
-  jar.take(res);
-  const body = await res.json();
-  const dataNm = body?.dataSetFileDetailInfo?.dataNm || '';
-  const baseDate = (dataNm.match(/(\d{8})$/) || [])[1];
-  if (!body?.atchFileId || !baseDate) throw new Error('파일 정보를 읽지 못했어요');
-  return { jar, atchFileId: body.atchFileId, fileDetailSn: String(body.fileDetailSn || 1), dataNm, baseDate: `${baseDate.slice(0, 4)}-${baseDate.slice(4, 6)}-${baseDate.slice(6)}` };
-}
-
-async function download(info, file) {
-  const { jar } = info;
-  const limit = await fetch(`${SITE}/cmm/cmm/check-limit.json`, {
-    method: 'POST',
-    headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: SEMAS_PAGE, Cookie: jar.header() },
-    body: new URLSearchParams({ atchFileId: info.atchFileId, fileDetailSn: info.fileDetailSn }),
-    signal: AbortSignal.timeout(60000),
-  });
-  jar.take(limit);
-  if ((await limit.json().catch(() => ({}))).needCaptcha) throw new Error('공공데이터포털이 자동 다운로드를 막았어요 (보안 문자). 직접 받아 --file= 로 넣어 주세요');
-  const url = `${SITE}/cmm/cmm/fileDownload.do?${new URLSearchParams({ atchFileId: info.atchFileId, fileDetailSn: info.fileDetailSn, dataNm: info.dataNm })}`;
-  const res = await fetch(url, { headers: { 'User-Agent': UA, Referer: SEMAS_PAGE, Cookie: jar.header() }, signal: AbortSignal.timeout(30 * 60000) });
-  if (!res.ok || !res.body) throw new Error(`다운로드 HTTP ${res.status}`);
-  await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(file));
-}
+/** 상가정보 파일 정보 (기준일·첨부파일 번호). 받지는 않음 */
+export const semasFileInfo = () => fileInfo(SEMAS_PAGE);
 
 // ---------- zip 을 한 파일씩 풀며 읽기 (메모리에 다 올리지 않음) ----------
 
@@ -204,7 +149,7 @@ async function main() {
     }
     tmp = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'semas-')), 'semas.zip');
     log(`${info.dataNm}.zip 받는 중 (약 350MB)`);
-    await download(info, tmp);
+    await downloadFile(info, tmp);
     file = tmp;
   }
   try {

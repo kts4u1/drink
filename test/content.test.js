@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { BUY_BY_CATEGORY, CATEGORIES, CATEGORY_BY_ID, CHANNELS, GLOSSARY, GROUPS, GUIDES, PRODUCTS, STORE_KINDS, STORE_KIND_ORDER, TAG_LABELS } from '../public/js/content/index.js';
 import { renderSection, rich } from '../public/js/render.js';
 
-const SECTION_KEYS = new Set(['id', 'title', 'lead', 'text', 'steps', 'cards', 'terms', 'facts', 'pairs', 'tiers', 'recipes', 'channels', 'list', 'faq']);
+const SECTION_KEYS = new Set(['id', 'title', 'lead', 'text', 'steps', 'cards', 'terms', 'facts', 'pairs', 'tiers', 'recipes', 'recipeList', 'channels', 'list', 'faq']);
 
 test('술 종류: 필수 항목과 섹션 형식', () => {
   assert.equal(new Set(CATEGORIES.map((c) => c.id)).size, CATEGORIES.length);

@@ -1,6 +1,6 @@
 // 서비스워커: 최신 화면을 우선 보여주고(network-first), 오프라인일 때만 저장된 화면을 사용합니다.
 // GitHub Pages 처럼 하위 경로(/drink/)에서도 동작하도록 모든 주소를 상대 경로로 씁니다.
-const CACHE = 'sulsul-v7';
+const CACHE = 'sulsul-v8';
 const SHELL = [
   './',
   'styles.css',
@@ -20,9 +20,14 @@ const SHELL = [
   'js/local-vision.js',
   'js/lib/label.js',
   'js/lib/world.js',
+  'js/lib/sool.js',
+  'js/lib/cocktail-search.js',
+  'js/sool.js',
   'js/content/brands.js',
   'js/content/brands-more.js',
+  'js/content/brands-world.js',
   'js/content/brand-lines.js',
+  'js/content/cocktails.js',
   'js/state.js',
   'js/util.js',
   'js/view-find.js',
@@ -53,6 +58,7 @@ const SHELL = [
   'js/content/categories/wine.js',
   'data/stores.json',
   'data/prices.json',
+  'data/sool.json',
 ];
 
 self.addEventListener('install', (event) => {

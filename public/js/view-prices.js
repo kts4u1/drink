@@ -9,6 +9,7 @@ import { fmtDistance } from './lib/geo.js';
 import { comparePrices, storeFilter, storesWithin, surveyEvery } from './lib/nearby.js';
 import { BUDGETS, CHEAP_PLACES, DAILY_GROUP, PRICE_GROUPS, channelPrices, goodPrice, groupOf, inBudget, listProducts, saleSeasons, seasonText, sortPriceProducts } from './lib/prices.js';
 import { canComparePrice, openKcaStore, openProduct, openStore } from './sheets.js';
+import { findSool, soolBlock, soolFits } from './sool.js';
 import { onLocationChange, state } from './state.js';
 import { debounce, escapeHtml, fmtDay, fmtWon, fmtWonRange, fmtWonShort, setPressed, storage } from './util.js';
 import { brandCard, findDrinks, searchNote } from './view-guide.js';
@@ -33,6 +34,7 @@ prefs.gift = prefs.gift === true; // 🎁 선물용만
 let data = null; // 참가격
 let query = '';
 let shown = PAGE;
+let soolShown = 0; // 우리 술 "더 보기"로 늘린 개수
 let lastRows = [];
 const els = {};
 const save = () => storage.set('pricePrefs', prefs);
@@ -100,9 +102,12 @@ function renderPremium() {
   setPressed(els.order, 'data-order', prefs.order);
   // 검색어가 있으면 묶음과 관계없이 전체에서 (위스키 칸에서 "몬테스"를 찾아도 나오게)
   const found = query.trim() ? findDrinks(query, { brandLimit: 8 }) : null;
+  const sool = found ? findSool(query) : null;
+  if (found && soolFits(found, sool)) Object.assign(found, { products: [], near: [], brands: [], ignored: [], fuzzy: false });
   const fits = (p) => inBudget(p, prefs.budget) && (!prefs.gift || p.tags?.includes('gift'));
   const list = found ? (found.products.length ? found.products : found.near).filter(fits) : premiumList();
   const brands = found?.brands || [];
+  const soolList = sool && (sool.strong || (!list.length && !brands.length)) ? sool.list : [];
   renderRecent();
   if (isFav() && !query.trim() && !list.length) {
     els.items.innerHTML = favoriteIds().length
@@ -110,12 +115,13 @@ function renderPremium() {
       : '<div class="empty"><strong>아직 찜한 술이 없어요</strong>제품을 눌러 <b>☆ 찜하기</b>를 누르면 여기에 모여요. 사러 가기 전에 "얼마면 싼 편"인지 바로 꺼내 볼 수 있어요.</div>';
   } else if (!list.length && !query.trim()) {
     els.items.innerHTML = '<div class="empty"><strong>이 조건에 맞는 술이 없어요</strong>가격대를 바꾸거나 🎁 선물용을 꺼 보세요.</div>';
-  } else if (!list.length && !brands.length) {
+  } else if (!list.length && !brands.length && !soolList.length) {
     els.items.innerHTML = `<div class="empty"><strong>${found.products.length || found.near.length ? '이 가격대에는 없어요' : '앱에는 아직 없는 이름이에요'}</strong>${found.products.length || found.near.length ? '가격대를 "전체"로 바꾸거나 🎁 선물용을 꺼 보세요.' : `세계 와인 자료와 무료 AI로 가격대를 알아볼 수 있어요.<br><button type="button" class="ask-ai" data-ask="${escapeHtml(query.trim())}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query.trim())}" 자세히 알아보기</b></span></button>`}</div>`;
   } else {
     els.items.innerHTML =
       (found ? searchNote(found) : '') +
       list.map(itemHtml).join('') +
+      soolBlock(soolList, soolShown || (list.length ? 4 : 8)) +
       (brands.length ? `<h3 class="list-sub">브랜드 사전 <small>대표 제품 기준 가격대 · 누르면 자세히</small></h3>${brands.map(brandCard).join('')}` : '');
   }
   els.itemsLine.innerHTML =
@@ -319,10 +325,19 @@ export function initPrices() {
     'input',
     debounce(() => {
       query = els.search.value;
+      soolShown = 0;
       renderPremium();
     }, 150),
   );
+  document.addEventListener('sool:ready', () => {
+    if (query.trim() && !isDaily()) renderPremium();
+  });
   els.items.addEventListener('click', (e) => {
+    if (e.target.closest('[data-sool-more]')) {
+      soolShown = (soolShown || 8) + 24;
+      renderPremium();
+      return;
+    }
     // 브랜드([data-brand])·알아보기([data-ask])는 snap.js 가 앱 어디서나 열어 줌
     const btn = e.target.closest('[data-product]');
     const p = btn && PRODUCTS.find((x) => x.id === btn.dataset.product);

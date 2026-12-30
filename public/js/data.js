@@ -1,4 +1,4 @@
-// data/stores.json, data/prices.json 불러오기 (한 번만 받고 재사용)
+// data/stores.json, data/prices.json, data/sool.json 불러오기 (한 번만 받고 재사용)
 
 const cache = new Map();
 
@@ -29,3 +29,6 @@ export const loadStores = () => once('data/stores.json');
 
 /** { products, stores, prices, brands, inspectDay, ... } */
 export const loadPrices = () => once('data/prices.json');
+
+/** 우리 술 자료 { items: [{ n, t, a, v, m, r, c, w, i, p }], baseDate, source } — 처음 검색할 때만 받음 */
+export const loadSool = () => once('data/sool.json');

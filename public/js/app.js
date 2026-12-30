@@ -2,6 +2,7 @@
 import { initLocation, resolveInitialLocation } from './location.js';
 import { initSheets } from './sheets.js';
 import { initSnap } from './snap.js';
+import { initSool } from './sool.js';
 import { onLocationChange, state } from './state.js';
 import { storage } from './util.js';
 import { initFind, showFind } from './view-find.js';
@@ -88,6 +89,7 @@ async function main() {
   initNearby();
   initPrices();
   initSnap();
+  initSool();
   initTabs();
   onLocationChange(refreshGuideNear);
 

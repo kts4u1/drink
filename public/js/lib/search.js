@@ -73,6 +73,7 @@ export const CATEGORY_FIELDS = [
 
 export const TERM_FIELDS = [
   [(t) => t.term, 10],
+  [(t) => t.alias || [], 9],
   [(t) => t.desc, 1],
 ];
 
@@ -86,4 +87,18 @@ export function searchCategories(categories, query) {
 
 export function searchTerms(terms, query) {
   return searchItems(terms, query, TERM_FIELDS);
+}
+
+const ASKING = /(이란|란|이뭐야|뭐야|뜻|의미|무슨뜻)$/;
+const KIND_NAME = /^(위스키|와인|맥주|소주|막걸리|보드카|데킬라|테킬라|브랜디|리큐르|전통주|증류주|하이볼|칵테일|샴페인|고량주)$/;
+
+/** 용어 이름이나 별명이 검색어와 바로 맞는 것만 ("피트 뜻" → 피트). 설명 글에 우연히 나온 말은 빼요 */
+export function matchTerms(terms, query, limit = 2) {
+  const q = norm(query).replace(ASKING, '');
+  if (q.length < 2) return [];
+  const names = (t) => [t.term, ...t.term.split('·'), t.term.replace(/\s*\(.*\)/, ''), ...(t.alias || [])].map(norm);
+  const same = terms.filter((t) => names(t).includes(q));
+  // 술 종류 이름은 앞부분이 같다고 넣지 않음 ("위스키" → 위스키잔 ✕)
+  const near = q.length >= 3 && !KIND_NAME.test(q) ? terms.filter((t) => !same.includes(t) && names(t).some((n) => n.startsWith(q))) : [];
+  return [...same, ...near].slice(0, limit);
 }

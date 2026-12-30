@@ -618,7 +618,20 @@ dialog.loc-sheet { width: min(440px, 100vw); }
 .recipe h3 { margin: 0 0 6px; font-size: 16px; display: flex; gap: 6px; align-items: center; }
 .recipe ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.65; }
 .recipe .tip { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
-.recipe .tip::before { content: '💡 '; }
+.recipe .tip::before, .recipe-list .tip::before { content: '💡 '; }
+.recipe-list { display: grid; gap: 6px; }
+@media (min-width: 640px) { .recipe-list { grid-template-columns: 1fr 1fr; align-items: start; } }
+.recipe-list details { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 0 12px; }
+.recipe-list summary { list-style: none; cursor: pointer; padding: 10px 0; display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
+.recipe-list summary::-webkit-details-marker { display: none; }
+.recipe-list summary::after { content: '⌄'; margin-left: auto; color: var(--muted); font-weight: 800; }
+.recipe-list details[open] summary::after { content: '⌃'; }
+.recipe-list summary small { color: var(--muted); font-size: 12.5px; }
+.recipe-list ol { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.65; }
+.recipe-list .tip { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.find-extra { display: grid; gap: 8px; margin-top: 12px; }
+.find-extra:empty { display: none; }
+.find-extra .list-sub { margin-top: 0; }
 
 /* 구매처 (어디서 살까) */
 .channel-list { display: grid; gap: 8px; }

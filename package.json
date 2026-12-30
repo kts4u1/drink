@@ -14,7 +14,8 @@
     "data:update": "node scripts/update-data.js",
     "build": "node scripts/build.js",
     "data:world": "node scripts/update-world.js",
-    "data:shops": "node scripts/update-shops.js"
+    "data:shops": "node scripts/update-shops.js",
+    "data:sool": "node scripts/update-sool.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
