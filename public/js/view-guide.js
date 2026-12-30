@@ -9,7 +9,7 @@ import { BRANDS } from './content/brands.js';
 import { COCKTAILS } from './content/cocktails.js';
 import { searchCocktails } from './lib/cocktail-search.js';
 import { searchDrinks } from './lib/drink-search.js';
-import { brandRange } from './lib/label.js';
+import { brandRange, priceSource } from './lib/label.js';
 import { matchTerms, searchCategories, searchTerms } from './lib/search.js';
 import { channelCard, recipeCard, recipeList, renderSection, rich } from './render.js';
 import { openProduct, openStore } from './sheets.js';
@@ -55,7 +55,7 @@ export function brandCard({ brand, line }) {
   return `<button type="button" class="price-item brand-item" data-brand="${escapeHtml(brand.ko)}"${lineName ? ` data-line="${escapeHtml(lineName)}"` : ''}>
     <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
     <span class="n"><b>${escapeHtml(brand.ko)}${lineName ? ` · ${escapeHtml(lineName)}` : ''}</b><small>${escapeHtml([brand.style || cat?.name, brand.origin].filter(Boolean).join(' · '))}</small></span>
-    <span class="p"><b>${escapeHtml(fmtWonRange(brandRange(brand)))}</b><small>${escapeHtml(brand.shop ? `${brand.shop.of} ${brand.shop.kind === 'abroad' ? '해외 값' : '기준'}` : '어림잡은 가격대')}</small></span>
+    <span class="p"><b>${escapeHtml(fmtWonRange(brandRange(brand)))}</b><small>${escapeHtml(priceSource(brand))}</small></span>
     ${brand.notes ? `<span class="rep">${escapeHtml(brand.notes)}</span>` : ''}
   </button>`;
 }

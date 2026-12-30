@@ -360,6 +360,20 @@ export const TIER_RANGES = {
   traditional: { 1: [1500, 20000], 2: [20000, 60000], 3: [60000, 150000] },
 };
 
+/** 해외 가게 값이 국내와 얼마나 다른지 (두 나라 값을 다 아는 술끼리 견줘 본 결과: 캐나다는 100여 종, 일본은 사케 2종) */
+const ABROAD_NOTE = {
+  캐나다: '캐나다도 술 세금이 높아서, 보통 국내 값과 비슷하거나 국내가 조금 더 비싸요.',
+  일본: '일본에서 파는 술은 국내에 오면 보통 두세 배 해요.',
+};
+
+/** 가격이 어느 제품 값인지 한마디 ("12년 기준", "720ml 일본 값", "어림잡은 가격대") */
+export function priceSource(brand) {
+  if (!brand.shop) return '어림잡은 가격대';
+  const { of, kind, place } = brand.shop;
+  if (kind === 'abroad') return `${of ? `${of} ` : ''}${place || '해외'} 값`;
+  return of ? `${of} 기준` : '확인한 판매가';
+}
+
 /** 브랜드 가격대 [최저, 최고]: 판매처에서 확인한 값(shop)이 있으면 그 값, 없으면 등급(tier)으로 어림 */
 export function brandRange(brand) {
   if (brand.shop) return brand.shop.range;
@@ -380,6 +394,12 @@ export function priceTier(brand, cat, attrs, text = '') {
   }
   if (cat === 'brandy' && /\bx\.?\s?o\b/i.test(text)) tier = 4;
   return Math.min(tier, 4);
+}
+
+/** 확인한 가격이 '12년' 것인데 라벨이 '15년'이면 그 값을 쓰지 않게 (한쪽에 숙성 연수가 없으면 같은 것으로 봄) */
+export function sameAge(of, age) {
+  const ages = (/(\d+(?:[~·]\d+)*)년/.exec(of || '')?.[1] || '').split(/\D/).filter((n) => n && n < 100).map(Number);
+  return !age || !ages.length || (age >= Math.min(...ages) && age <= Math.max(...ages));
 }
 
 /** 제품을 모를 때 종류만으로 짐작한 흔한 가격대 */
@@ -617,10 +637,11 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
   let price = { krw_low: 0, krw_high: 0, basis: '', note: '' };
   if (product?.price) {
     price = { krw_low: product.price[0], krw_high: product.price[1], basis: `앱 제품 목록의 참고 가격대 (${product.name}, ${product.src === 'cvs' ? '편의점 정가' : '대형마트·전문점 기준'})`, note: product.src === 'cvs' ? '대형마트나 묶음 행사 때는 더 쌀 수 있어요.' : '행사·창고형 마트·면세점에서 더 쌀 수 있어요.' };
-  } else if (brand?.shop && priceTier(brand, cat, attrs, all) === (brand.tier || 1)) {
+  } else if (brand?.shop && priceTier(brand, cat, attrs, all) === (brand.tier || 1) && sameAge(brand.shop.of, attrs.age)) {
     const { range, of, kind, when } = brand.shop;
-    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: '국내 값을 못 찾아 해외 값을 원으로 바꿨어요. 세금이 붙어 국내에서는 더 비싸요. ' }[kind] || '';
-    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? '해외' : '국내'} 판매가 (${brand.ko} ${of})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
+    const place = brand.shop.place || '해외';
+    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: `국내 값을 못 찾아 ${place} 가게 값을 원으로 바꿨어요. ${ABROAD_NOTE[place] || '운송비와 세금이 붙어 국내에서는 더 비싸요.'} ` }[kind] || '';
+    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? place : '국내'} 판매가 (${[brand.ko, of].filter(Boolean).join(' ')})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
   } else if (brand?.tier) {
     const ranges = TIER_RANGES[cat] || TIER_RANGES.default;
     const tier = priceTier(brand, cat, attrs, all);

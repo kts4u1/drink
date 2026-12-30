@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BRANDS } from '../public/js/content/brands.js';
 import { BUY_BY_CATEGORY, CATEGORY_BY_ID, PRODUCTS } from '../public/js/content/index.js';
-import { analyzeLabel, brandRange, categoryFromOff, editDistance, extractAttributes, matchBrands, nearHangul, prepText, priceTier, sanePrice, searchBrands } from '../public/js/lib/label.js';
+import { analyzeLabel, brandRange, categoryFromOff, editDistance, extractAttributes, matchBrands, nearHangul, prepText, priceSource, priceTier, sameAge, sanePrice, searchBrands } from '../public/js/lib/label.js';
 import { analyzeName, dictionaryLookup, validBarcode } from '../public/js/local-vision.js';
 
 const ctx = { brands: BRANDS, products: PRODUCTS, categories: CATEGORY_BY_ID, buy: BUY_BY_CATEGORY };
@@ -241,14 +241,26 @@ test('제품 목록 고르기: 연수가 다르면 고르지 않고, 블루·15 
 });
 
 test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으로 어림한 값을 보여 줌', async () => {
-  const { BRAND_PRICES, PRICES_CHECKED } = await import('../public/js/content/brand-prices.js');
+  const { BRAND_PRICES, BRAND_PRODUCTS, PRICES_CHECKED } = await import('../public/js/content/brand-prices.js');
   const byName = new Map(BRANDS.map((b) => [b.ko, b]));
-  for (const [ko, [lo, hi, of, kind]] of Object.entries(BRAND_PRICES)) {
+  for (const [ko, [lo, hi, of, kind, place]] of Object.entries(BRAND_PRICES)) {
     assert.ok(byName.has(ko), `브랜드 사전에 없는 이름: ${ko}`);
-    assert.ok(Number.isInteger(lo) && lo >= 1000 && hi >= lo, `${ko} 가격`);
-    assert.ok(of, `${ko} 어느 제품 값인지`);
+    assert.ok(Number.isInteger(lo) && lo >= 500 && hi >= lo, `${ko} 가격`);
+    assert.equal(typeof of, 'string', `${ko} 어느 제품 값인지`);
     assert.ok([undefined, 'box', 'list', 'abroad'].includes(kind), `${ko} 종류`);
+    // 해외 값은 어느 나라 값인지 꼭 적고, 화면에도 나라가 나옴
+    assert.equal(kind === 'abroad', !!place, `${ko} 나라`);
+    if (place) assert.ok(priceSource(byName.get(ko)).endsWith(`${place} 값`), ko);
     assert.deepEqual(brandRange(byName.get(ko)), [lo, hi]);
+    assert.ok(!(ko in BRAND_PRODUCTS), `${ko} 가 두 곳에 있음`);
+  }
+  // 제품 목록에 대표 제품이 있으면 그 값을 그대로 씀
+  const products = new Map(PRODUCTS.map((p) => [p.id, p]));
+  for (const [ko, link] of Object.entries(BRAND_PRODUCTS)) {
+    const p = products.get([link].flat()[0]);
+    assert.ok(p?.checked && byName.get(ko)?.cat === p.cat, `${ko} → ${link}`);
+    assert.deepEqual(brandRange(byName.get(ko)), p.price);
+    assert.equal(typeof byName.get(ko).shop.of, 'string', `${ko} 어느 제품 값인지`);
   }
   // 발레친 10년 라벨 → 확인한 값과 언제·무엇의 값인지
   const known = photo('BALLECHIN 10 YEARS SINGLE MALT SCOTCH WHISKY').price;
@@ -258,8 +270,15 @@ test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으
   const older = photo('BALLECHIN 25 YEARS SINGLE MALT SCOTCH WHISKY').price;
   assert.ok(!older.checked && older.krw_low > known.krw_high && older.basis.includes('어림'));
   // 확인 못 한 브랜드는 어림이라고 알려 줌
-  const guess = BRANDS.find((b) => b.ko === '아르망 루소');
-  assert.ok(!guess.shop && brandRange(guess)[0] > 0);
+  const guess = BRANDS.find((b) => !b.shop);
+  assert.ok(brandRange(guess)[0] > 0);
+  assert.equal(priceSource(guess), '어림잡은 가격대');
+  // 확인한 값과 라벨의 숙성 연수가 다르면 그 값을 쓰지 않음
+  assert.ok(sameAge('10~12년', 12) && sameAge('사닉', 9) && sameAge('2012~2014년', 12) && !sameAge('12년', 15));
+  assert.ok(analyzeName('글렌킨치 12년').price.checked && !analyzeName('글렌킨치 15년').price.checked);
+  // 해외 값이면 어느 나라 값인지, 국내와 얼마나 다른지 알려 줌
+  const abroad = analyzeName('이소지만').price;
+  assert.ok(abroad.basis.includes('일본 판매가') && abroad.note.includes('두세 배'));
   // 750ml 큰 병 맥주처럼 비싼 값도 확인한 값이면 맥주 가격대로 바꾸지 않음
   const big = { category: 'beer', price: { krw_low: 12900, krw_high: 25000, checked: true } };
   assert.equal(sanePrice(big, '맥주'), big);

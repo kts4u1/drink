@@ -6,9 +6,10 @@
 //  - sweet / body: 1~5 (대표 제품 기준 대략)
 // 틀린 정보가 있으면 여기서 고치면 됩니다.
 import { BRAND_LINES } from './brand-lines.js';
-import { BRAND_PRICES, PRICES_CHECKED } from './brand-prices.js';
+import { BRAND_PRICES, BRAND_PRODUCTS, CANADA_CHECKED, PRICES_CHECKED } from './brand-prices.js';
 import { MORE_BRANDS } from './brands-more.js';
 import { WORLD_BRANDS } from './brands-world.js';
+import { PRODUCTS } from './products.js';
 
 const B = (ko, names, cat, style, origin, desc, extra = {}) => ({ ko, names, cat, style, origin, desc, ...extra });
 
@@ -22,11 +23,11 @@ const BASE = [
   B('글렌드로낙', ['glendronach'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '셰리 캐스크 숙성에 집중하는 증류소. 건포도·무화과·다크 초콜릿의 진한 맛이에요.', { notes: '건포도, 무화과, 다크 초콜릿', flagship: '12년', tier: 3, sweet: 4, body: 4 }),
   B('글렌파클라스', ['glenfarclas'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '한 가족이 대를 이어 운영하는 증류소로, 셰리 캐스크 숙성의 진한 스타일이에요.', { notes: '셰리, 말린 과일, 견과', flagship: '12년·15년', tier: 2, sweet: 4, body: 4 }),
   B('글렌고인', ['glengoyne'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '피트 연기 없이 말린 보리로 천천히 증류한 부드러운 스타일이에요.', { notes: '사과, 토피, 셰리', flagship: '12년', tier: 2, sweet: 3, body: 3 }),
-  B('글렌킨치', ['glenkinchie'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '에든버러 근처의 로우랜드 증류소. 가볍고 꽃·풀 향이 나요.', { notes: '꽃, 풀, 레몬', flagship: '12년', tier: 2, sweet: 2, body: 2 }),
+  B('글렌킨치', ['glenkinchie'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '에든버러 근처의 로우랜드 증류소. 가볍고 꽃·풀 향이 나요.', { notes: '꽃, 풀, 레몬', flagship: '12년', tier: 3, sweet: 2, body: 2 }),
   B('글렌 그란트', ['glen grant'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '가볍고 과일 향이 산뜻한 스타일의 증류소예요.', { notes: '사과, 배, 꽃', flagship: '10년·12년', tier: 2, sweet: 3, body: 2 }),
-  B('글렌 모레이', ['glen moray'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '부담 없는 가격의 부드러운 싱글 몰트로 알려진 증류소예요.', { notes: '꿀, 바닐라, 과일', flagship: '클래식', tier: 1, sweet: 3, body: 2 }),
+  B('글렌 모레이', ['glen moray'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '부담 없는 가격의 부드러운 싱글 몰트로 알려진 증류소예요.', { notes: '꿀, 바닐라, 과일', flagship: '클래식', tier: 2, sweet: 3, body: 2 }),
   B('글렌알라키', ['glenallachie'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '여러 와인·셰리 캐스크를 쓰는 진한 스타일로 최근 인기가 많아요.', { notes: '말린 과일, 토피, 스파이스', flagship: '12년', tier: 3, sweet: 4, body: 4 }),
-  B('아벨라워', ['aberlour'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '셰리 캐스크와 버번 캐스크 원액을 섞은 진한 스타일. 캐스크 스트렝스인 아부나흐(A’bunadh)가 유명해요.', { notes: '셰리, 사과, 계피', flagship: '12년 더블 캐스크', tier: 2, sweet: 4, body: 3 }),
+  B('아벨라워', ['aberlour'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '셰리 캐스크와 버번 캐스크 원액을 섞은 진한 스타일. 캐스크 스트렝스인 아부나흐(A’bunadh)가 유명해요.', { notes: '셰리, 사과, 계피', flagship: '12년 더블 캐스크', tier: 3, sweet: 4, body: 3 }),
   B('아버펠디', ['aberfeldy'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '듀어스 블렌디드의 핵심 몰트. 꿀 향이 특징이에요.', { notes: '꿀, 바닐라, 오렌지', flagship: '12년', tier: 2, sweet: 4, body: 3 }),
   B('아드벡', ['ardbeg'], 'whisky', '싱글 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '강한 피트 연기 뒤에 레몬·바닐라 단맛이 오는 아일라 대표 증류소예요.', { notes: '피트 연기, 레몬, 바닐라, 바다', flagship: '10년', tier: 3, sweet: 2, body: 4, smoky: true }),
   B('라프로익', ['laphroaig'], 'whisky', '싱글 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '소독약·해초 같은 강한 피트 향으로 유명해요. 호불호가 갈리지만 팬이 많아요.', { notes: '피트 연기, 요오드, 해초, 바닐라', flagship: '10년', tier: 3, sweet: 2, body: 4, smoky: true }),
@@ -38,7 +39,7 @@ const BASE = [
   B('킬호만', ['kilchoman'], 'whisky', '싱글 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '보리 재배부터 병입까지 섬 안에서 하는 작은 농장 증류소예요.', { notes: '피트, 시트러스, 바닐라', flagship: '마키어 베이', tier: 3, sweet: 2, body: 3, smoky: true }),
   B('탈리스커', ['talisker'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(스카이섬)', '바다 소금·후추·은은한 피트가 특징인 스카이섬 증류소예요.', { notes: '바다 소금, 후추, 은은한 피트', flagship: '10년', tier: 2, sweet: 2, body: 4, smoky: true }),
   B('하이랜드 파크', ['highland park'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(오크니)', '꿀 같은 단맛과 헤더 향의 은은한 피트가 균형 잡혀 있어요.', { notes: '꿀, 헤더, 은은한 피트', flagship: '12년', tier: 2, sweet: 3, body: 3, smoky: true }),
-  B('스프링뱅크', ['springbank', 'hazelburn', 'longrow'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 캠벨타운', '몰팅부터 병입까지 직접 하는 전통 증류소. 짭짤하고 오일리한 개성으로 마니아가 많고 구하기 어려워요.', { notes: '짭짤함, 과일, 오일리', flagship: '10년', tier: 3, sweet: 3, body: 4 }),
+  B('스프링뱅크', ['springbank', 'hazelburn', 'longrow'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 캠벨타운', '몰팅부터 병입까지 직접 하는 전통 증류소. 짭짤하고 오일리한 개성으로 마니아가 많고 구하기 어려워요.', { notes: '짭짤함, 과일, 오일리', flagship: '10년', tier: 4, sweet: 3, body: 4 }),
   B('달모어', ['dalmore', 'the dalmore'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '셰리 캐스크의 진한 오렌지·초콜릿 맛. 사슴뿔 엠블럼으로 유명해요.', { notes: '오렌지, 초콜릿, 셰리', flagship: '12년', tier: 3, sweet: 4, body: 4 }),
   B('달위니', ['dalwhinnie'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '스코틀랜드에서 가장 높은 곳에 있는 증류소 중 하나. 꿀·헤더의 부드러운 맛이에요.', { notes: '꿀, 헤더, 바닐라', flagship: '15년', tier: 3, sweet: 3, body: 2 }),
   B('오반', ['oban'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드(서부 해안)', '작은 항구 마을의 증류소. 과일과 은은한 바다·스모키 향이에요.', { notes: '오렌지, 꿀, 은은한 스모키', flagship: '14년', tier: 3, sweet: 3, body: 3 }),
@@ -49,17 +50,17 @@ const BASE = [
   B('크라이겔라키', ['craigellachie'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '묵직하고 고기 같은(미티) 개성으로 유명해요.', { notes: '파인애플, 스파이스, 묵직함', flagship: '13년', tier: 3, sweet: 3, body: 4 }),
   B('토마틴', ['tomatin'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '부담 없는 가격의 부드러운 하이랜드 몰트예요.', { notes: '과일, 바닐라, 몰트', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
   B('토버모리·레칙', ['tobermory', 'ledaig'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(멀섬)', '같은 증류소에서 피트 없는 토버모리와 피트를 넣은 레칙을 만들어요.', { notes: '과일·꿀 (레칙은 피트)', flagship: '12년 / 10년', tier: 2, sweet: 3, body: 3 }),
-  B('아란', ['arran', 'isle of arran'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(아란섬)', '과일 향이 산뜻한 아란섬의 증류소예요.', { notes: '사과, 바닐라, 시트러스', flagship: '10년', tier: 2, sweet: 3, body: 2 }),
+  B('아란', ['arran', 'isle of arran'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(아란섬)', '과일 향이 산뜻한 아란섬의 증류소예요.', { notes: '사과, 바닐라, 시트러스', flagship: '10년', tier: 3, sweet: 3, body: 2 }),
   B('오켄토션', ['auchentoshan'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '세 번 증류해 가볍고 부드러운 로우랜드 몰트예요.', { notes: '바닐라, 시트러스, 견과', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
-  B('올드 풀트니', ['old pulteney', 'pulteney'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드(북부 해안)', '바닷가 증류소답게 짭짤한 바다 향이 있어요.', { notes: '바다 소금, 꿀, 시트러스', flagship: '12년', tier: 2, sweet: 3, body: 3 }),
+  B('올드 풀트니', ['old pulteney', 'pulteney'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드(북부 해안)', '바닷가 증류소답게 짭짤한 바다 향이 있어요.', { notes: '바다 소금, 꿀, 시트러스', flagship: '12년', tier: 3, sweet: 3, body: 3 }),
   B('클라이넬리시', ['clynelish'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '밀랍 같은(왁시) 질감으로 유명한 증류소예요.', { notes: '밀랍, 꿀, 바다', flagship: '14년', tier: 3, sweet: 3, body: 3 }),
   B('주라', ['jura', 'isle of jura'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 아일랜즈(주라섬)', '은은한 스모키와 단맛의 섬 몰트예요.', { notes: '초콜릿, 오렌지, 은은한 스모키', flagship: '10년', tier: 2, sweet: 3, body: 3 }),
   B('싱글톤', ['singleton', 'the singleton'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드 등', '부드럽고 달콤한 맛을 강조한 싱글 몰트 브랜드예요.', { notes: '토피, 과일, 견과', flagship: '12년', tier: 2, sweet: 4, body: 3 }),
   B('에드라두어', ['edradour'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '작은 규모의 전통 증류소로, 크림 같은 질감과 셰리 숙성으로 알려져 있어요.', { notes: '셰리, 크림, 꿀', flagship: '10년', tier: 3, sweet: 4, body: 3 }),
-  B('글렌 스코시아', ['glen scotia'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 캠벨타운', '캠벨타운에 남은 몇 안 되는 증류소. 짭짤하고 과일 향이 나요.', { notes: '바다, 바닐라, 과일', flagship: '더블 캐스크', tier: 2, sweet: 3, body: 3 }),
-  B('로크 로몬드', ['loch lomond'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '여러 종류의 증류기로 다양한 스타일을 만드는 증류소예요.', { notes: '과일, 몰트, 은은한 스모키', flagship: '12년', tier: 2, sweet: 3, body: 3 }),
+  B('글렌 스코시아', ['glen scotia'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 캠벨타운', '캠벨타운에 남은 몇 안 되는 증류소. 짭짤하고 과일 향이 나요.', { notes: '바다, 바닐라, 과일', flagship: '더블 캐스크', tier: 3, sweet: 3, body: 3 }),
+  B('로크 로몬드', ['loch lomond'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '여러 종류의 증류기로 다양한 스타일을 만드는 증류소예요.', { notes: '과일, 몰트, 은은한 스모키', flagship: '12년', tier: 3, sweet: 3, body: 3 }),
   B('탐듀', ['tamdhu'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '셰리 캐스크 숙성에 집중하는 증류소예요.', { notes: '셰리, 오렌지, 견과', flagship: '12년', tier: 3, sweet: 4, body: 3 }),
-  B('벤로막', ['benromach'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '옛날 방식처럼 은은한 피트를 넣은 스페이사이드 몰트예요.', { notes: '과일, 셰리, 은은한 스모키', flagship: '10년', tier: 2, sweet: 3, body: 3 }),
+  B('벤로막', ['benromach'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '옛날 방식처럼 은은한 피트를 넣은 스페이사이드 몰트예요.', { notes: '과일, 셰리, 은은한 스모키', flagship: '10년', tier: 3, sweet: 3, body: 3 }),
 
   // ---------- 블렌디드 스카치 ----------
   B('조니워커', ['johnnie walker', 'johnnie'], 'whisky', '블렌디드 스카치', '스코틀랜드', '세계에서 가장 많이 팔리는 스카치. 레드 < 블랙 < 더블 블랙·그린 < 골드 < 블루 라벨 순으로 고급이에요.', { notes: '말린 과일, 바닐라, 은은한 스모키 (블랙 기준)', flagship: '블랙 라벨 12년', tier: 2, sweet: 3, body: 3 }),
@@ -70,7 +71,7 @@ const BASE = [
   B('제이앤비', ['j&b', 'j & b', 'justerini'], 'whisky', '블렌디드 스카치', '스코틀랜드', '가볍고 깔끔한 블렌디드 스카치예요.', { notes: '가벼운 과일, 바닐라', flagship: '레어', tier: 1, sweet: 2, body: 1 }),
   B('페이머스 그라우스', ['famous grouse', 'the famous grouse'], 'whisky', '블렌디드 스카치', '스코틀랜드', '스코틀랜드에서 오래 사랑받은 부드러운 블렌디드예요.', { notes: '셰리, 몰트, 견과', tier: 1, sweet: 3, body: 2 }),
   B('몽키 숄더', ['monkey shoulder'], 'whisky', '블렌디드 몰트 스카치', '스코틀랜드', '스페이사이드 몰트만 섞은 블렌디드 몰트. 바닐라·꿀의 단맛으로 하이볼에 많이 써요.', { notes: '바닐라, 꿀, 오렌지', tier: 2, sweet: 4, body: 3 }),
-  B('커티 삭', ['cutty sark'], 'whisky', '블렌디드 스카치', '스코틀랜드', '범선 그림의 노란 라벨로 유명한 가벼운 블렌디드예요.', { notes: '가벼운 시트러스, 바닐라', tier: 1, sweet: 2, body: 1 }),
+  B('커티 삭', ['cutty sark'], 'whisky', '블렌디드 스카치', '스코틀랜드', '범선 그림의 노란 라벨로 유명한 가벼운 블렌디드예요.', { notes: '가벼운 시트러스, 바닐라', tier: 2, sweet: 2, body: 1 }),
   B('그란츠', ['grant’s', "grant's", 'grants'], 'whisky', '블렌디드 스카치', '스코틀랜드', '삼각형 병의 가성비 블렌디드. 글렌피딕을 만드는 회사의 제품이에요.', { notes: '과일, 바닐라', tier: 1, sweet: 3, body: 2 }),
   B('윈저', ['windsor'], 'whisky', '블렌디드 스카치', '스코틀랜드 (한국 시장용)', '한국 시장을 위해 만든 블렌디드 스카치로, 술집에서 많이 마셔요.', { notes: '부드러운 단맛, 바닐라', tier: 2, sweet: 3, body: 2 }),
   B('임페리얼', ['임페리얼', 'imperial whisky'], 'whisky', '블렌디드 스카치', '스코틀랜드 (한국 시장용)', '한국 시장용 블렌디드 스카치로 오래 알려진 브랜드예요.', { notes: '부드러운 단맛', tier: 2, sweet: 3, body: 2 }),
@@ -124,7 +125,7 @@ const BASE = [
   B('벨베데레', ['belvedere'], 'vodka', '프리미엄 보드카', '폴란드', '폴란드 호밀로 만든 고급 보드카예요.', { notes: '크리미, 바닐라, 후추', tier: 2, sweet: 2, body: 2 }),
   B('케텔 원', ['ketel one'], 'vodka', '보드카', '네덜란드', '네덜란드 가족 증류소의 깔끔한 보드카예요.', { notes: '시트러스, 깨끗함', tier: 2, sweet: 1, body: 2 }),
   B('스톨리치나야', ['stolichnaya', 'stoli'], 'vodka', '보드카', '라트비아·러시아', '오래된 동유럽 보드카 브랜드예요.', { notes: '깨끗함, 곡물', tier: 1, sweet: 1, body: 2 }),
-  B('시락', ['ciroc', 'cîroc'], 'vodka', '보드카', '프랑스', '포도로 만든 보드카. 과일 향이 살짝 있어요.', { notes: '포도, 시트러스', tier: 2, sweet: 2, body: 2 }),
+  B('시락', ['ciroc', 'cîroc'], 'vodka', '보드카', '프랑스', '포도로 만든 보드카. 과일 향이 살짝 있어요.', { notes: '포도, 시트러스', tier: 3, sweet: 2, body: 2 }),
   B('핀란디아', ['finlandia'], 'vodka', '보드카', '핀란드', '핀란드 보리와 빙하수로 만든다고 알려진 보드카예요.', { notes: '깨끗함', tier: 1, sweet: 1, body: 1 }),
   B('티토스', ["tito's", 'titos'], 'vodka', '보드카', '미국 · 텍사스', '옥수수로 만든 미국 크래프트 보드카예요.', { notes: '부드러움, 살짝 단맛', tier: 2, sweet: 2, body: 2 }),
   B('벨루가', ['beluga'], 'vodka', '프리미엄 보드카', '러시아', '병에 철갑상어 장식이 붙은 고급 보드카예요.', { notes: '부드러움, 곡물', tier: 3, sweet: 2, body: 2 }),
@@ -147,7 +148,7 @@ const BASE = [
   B('캡틴 모건', ['captain morgan'], 'rum', '스파이스드 럼', '카리브해', '바닐라·계피 향의 달콤한 스파이스드 럼이에요.', { notes: '바닐라, 계피, 캐러멜', tier: 1, sweet: 4, body: 2 }),
   B('하바나 클럽', ['havana club'], 'rum', '럼', '쿠바', '쿠바의 대표 럼. 3년은 칵테일, 7년은 스트레이트용이에요.', { notes: '바닐라, 열대 과일, 오크', tier: 2, sweet: 3, body: 2 }),
   B('크라켄', ['kraken'], 'rum', '블랙 스파이스드 럼', '카리브해', '문어(크라켄) 그림 병의 진한 스파이스드 럼이에요.', { notes: '캐러멜, 계피, 정향', tier: 2, sweet: 4, body: 3 }),
-  B('디플로마티코', ['diplomatico', 'diplomático'], 'rum', '다크 럼', '베네수엘라', '달콤하고 부드러운 다크 럼. 레세르바 엑스클루시바가 유명해요.', { notes: '토피, 오렌지, 초콜릿', tier: 2, sweet: 5, body: 4 }),
+  B('디플로마티코', ['diplomatico', 'diplomático'], 'rum', '다크 럼', '베네수엘라', '달콤하고 부드러운 다크 럼. 레세르바 엑스클루시바가 유명해요.', { notes: '토피, 오렌지, 초콜릿', tier: 3, sweet: 5, body: 4 }),
   B('론 사카파', ['zacapa', 'ron zacapa'], 'rum', '다크 럼', '과테말라', '높은 고지대에서 솔레라 방식으로 숙성한 고급 럼이에요.', { notes: '꿀, 건포도, 오크', flagship: '23', tier: 3, sweet: 4, body: 4 }),
   B('애플턴 에스테이트', ['appleton estate', 'appleton'], 'rum', '자메이카 럼', '자메이카', '자메이카의 오래된 럼 농장. 과일 향이 진해요.', { notes: '오렌지, 바나나, 오크', tier: 2, sweet: 3, body: 3 }),
   B('마운트 게이', ['mount gay'], 'rum', '럼', '바베이도스', '가장 오래된 럼 브랜드 중 하나로 알려져 있어요.', { notes: '바나나, 바닐라, 오크', tier: 2, sweet: 3, body: 3 }),
@@ -159,7 +160,7 @@ const BASE = [
   B('1800', ['1800 tequila', 'tequila 1800', '1800 reposado', '1800 silver', '1800 anejo'], 'tequila', '100% 아가베 데킬라', '멕시코', '호세 쿠엘보 회사의 100% 아가베 라인이에요.', { notes: '아가베, 바닐라', tier: 2, sweet: 2, body: 2 }),
   B('카사미고스', ['casamigos'], 'tequila', '100% 아가베 데킬라', '멕시코', '배우 조지 클루니가 공동 창업해 유명해진 부드러운 데킬라예요.', { notes: '바닐라, 캐러멜, 아가베', tier: 3, sweet: 3, body: 2 }),
   B('에라두라', ['herradura'], 'tequila', '100% 아가베 데킬라', '멕시코 · 할리스코', '말발굽 로고의 전통 있는 데킬라예요.', { notes: '아가베, 오크', tier: 2, sweet: 2, body: 3 }),
-  B('올메카', ['olmeca'], 'tequila', '데킬라', '멕시코', '알토스(Altos) 라인이 바텐더들에게 인기 있는 데킬라예요.', { notes: '아가베, 시트러스', tier: 1, sweet: 2, body: 2 }),
+  B('올메카', ['olmeca'], 'tequila', '데킬라', '멕시코', '알토스(Altos) 라인이 바텐더들에게 인기 있는 데킬라예요.', { notes: '아가베, 시트러스', tier: 2, sweet: 2, body: 2 }),
   B('에스폴론', ['espolon', 'espolòn'], 'tequila', '100% 아가베 데킬라', '멕시코', '멕시코 전통 그림풍 라벨의 100% 아가베 데킬라예요.', { notes: '아가베, 후추, 시트러스', tier: 2, sweet: 2, body: 2 }),
   B('클라세 아술', ['clase azul'], 'tequila', '100% 아가베 데킬라', '멕시코', '손으로 그린 도자기 병의 고급 데킬라예요.', { notes: '바닐라, 캐러멜, 아가베', tier: 4, sweet: 4, body: 3 }),
 
@@ -174,12 +175,12 @@ const BASE = [
   B('그랑 마르니에', ['grand marnier'], 'liqueur', '오렌지 리큐르', '프랑스', '코냑에 오렌지를 더한 고급 리큐르예요.', { notes: '오렌지, 코냑, 바닐라', tier: 2, sweet: 4, body: 3 }),
   B('말리부', ['malibu'], 'liqueur', '코코넛 럼 리큐르', '카리브해', '코코넛 향의 달콤한 럼 리큐르. 파인애플 주스와 잘 맞아요.', { notes: '코코넛', tier: 1, sweet: 5, body: 2 }),
   B('피치트리', ['peachtree', 'peach tree'], 'liqueur', '복숭아 리큐르', '네덜란드', '복숭아 향의 달콤한 리큐르. 피치 크러시로 유명해요.', { notes: '복숭아', tier: 1, sweet: 5, body: 2 }),
-  B('미도리', ['midori'], 'liqueur', '멜론 리큐르', '일본', '초록색 멜론 리큐르예요.', { notes: '멜론', tier: 1, sweet: 5, body: 2 }),
+  B('미도리', ['midori'], 'liqueur', '멜론 리큐르', '일본', '초록색 멜론 리큐르예요.', { notes: '멜론', tier: 2, sweet: 5, body: 2 }),
   B('리코르 43', ['licor 43', 'cuarenta y tres'], 'liqueur', '리큐르', '스페인', '바닐라·시트러스 등 43가지 재료의 달콤한 리큐르예요.', { notes: '바닐라, 시트러스', tier: 2, sweet: 5, body: 3 }),
   B('프란젤리코', ['frangelico'], 'liqueur', '헤이즐넛 리큐르', '이탈리아', '수도사 모양 병의 헤이즐넛 리큐르예요.', { notes: '헤이즐넛, 바닐라', tier: 2, sweet: 5, body: 3 }),
-  B('샤르트뢰즈', ['chartreuse'], 'liqueur', '허브 리큐르', '프랑스', '수도원에서 130가지 식물로 만든다고 알려진 허브 리큐르. 그린·옐로가 있어요.', { notes: '허브, 꿀', tier: 3, sweet: 3, body: 3 }),
+  B('샤르트뢰즈', ['chartreuse'], 'liqueur', '허브 리큐르', '프랑스', '수도원에서 130가지 식물로 만든다고 알려진 허브 리큐르. 그린·옐로가 있어요.', { notes: '허브, 꿀', tier: 4, sweet: 3, body: 3 }),
   B('드람뷔', ['drambuie'], 'liqueur', '위스키 리큐르', '스코틀랜드', '스카치 위스키에 꿀·허브를 더한 리큐르예요.', { notes: '꿀, 허브, 위스키', tier: 2, sweet: 4, body: 3 }),
-  B('생제르맹', ['st-germain', 'st germain'], 'liqueur', '엘더플라워 리큐르', '프랑스', '엘더플라워(딱총나무 꽃) 향의 리큐르예요.', { notes: '꽃, 리치, 배', tier: 2, sweet: 4, body: 2 }),
+  B('생제르맹', ['st-germain', 'st germain'], 'liqueur', '엘더플라워 리큐르', '프랑스', '엘더플라워(딱총나무 꽃) 향의 리큐르예요.', { notes: '꽃, 리치, 배', tier: 3, sweet: 4, body: 2 }),
   B('마티니 (베르무트)', ['martini rosso', 'martini bianco', 'martini & rossi', 'martini extra dry'], 'wine', '베르무트 (주정강화 와인)', '이탈리아', '허브를 우린 주정강화 와인. 칵테일(마티니·네그로니)이나 얼음에 마셔요.', { notes: '허브, 바닐라, 쌉쌀함', tier: 1, sweet: 3, body: 2 }),
 
   // ---------- 샴페인·스파클링 ----------
@@ -270,7 +271,7 @@ const BASE = [
   B('오제키', ['ozeki', '大関'], 'sake', '사케', '일본 · 효고', '대중적인 사케 회사예요.', { notes: '쌀, 부드러움', tier: 1, sweet: 3, body: 2 }),
   B('쇼치쿠바이', ['sho chiku bai', 'shochikubai', '松竹梅'], 'sake', '사케', '일본', '다카라 주조의 대중 사케예요.', { notes: '쌀, 부드러움', tier: 1, sweet: 3, body: 2 }),
   B('난부 비진', ['nanbu bijin', '南部美人'], 'sake', '사케', '일본 · 이와테', '이와테의 과일 향이 화사한 사케예요.', { notes: '과일, 깔끔함', tier: 2, sweet: 3, body: 2 }),
-  B('이이치코', ['iichiko', 'いいちこ'], 'sake', '보리 쇼추', '일본 · 오이타', '깔끔한 보리 쇼추(일본 소주)예요. 물·얼음·탄산과 섞어 마셔요.', { notes: '보리, 깔끔함', tier: 1, sweet: 2, body: 1 }),
+  B('이이치코', ['iichiko', 'いいちこ'], 'sake', '보리 쇼추', '일본 · 오이타', '깔끔한 보리 쇼추(일본 소주)예요. 물·얼음·탄산과 섞어 마셔요.', { notes: '보리, 깔끔함', tier: 2, sweet: 2, body: 1 }),
   B('쿠로 키리시마', ['kirishima', '霧島'], 'sake', '고구마 쇼추', '일본 · 미야자키', '고구마로 만든 진한 향의 쇼추예요.', { notes: '고구마, 흙', tier: 1, sweet: 2, body: 2 }),
   B('초야 우메슈', ['choya', 'チョーヤ'], 'sake', '우메슈 (매실주)', '일본', '매실을 넣은 달콤한 일본 매실주예요.', { notes: '매실, 꿀', tier: 1, sweet: 5, body: 2 }),
 
@@ -336,7 +337,7 @@ const BASE = [
   B('공부가주', ['공부가주', 'kongfujia', '孔府家'], 'baijiu', '백주', '중국 · 산둥 곡부', '공자 가문의 이름을 딴 백주예요.', { notes: '과일, 곡물', tier: 1, sweet: 3, body: 3 }),
   B('마오타이', ['moutai', 'maotai', '茅台', '귀주모태주'], 'baijiu', '장향형 백주', '중국 · 구이저우', '중국을 대표하는 최고급 백주. 간장 같은 깊은 향(장향)이 특징이에요.', { notes: '간장, 숙성된 곡물, 꽃', tier: 4, sweet: 2, body: 4 }),
   B('오량액', ['wuliangye', '五粮液', '오량액'], 'baijiu', '농향형 백주', '중국 · 쓰촨', '다섯 가지 곡물로 만든 고급 농향형 백주예요.', { notes: '파인애플, 과일, 곡물', tier: 4, sweet: 3, body: 4 }),
-  B('수정방', ['shuijingfang', '水井坊', '수정방'], 'baijiu', '농향형 백주', '중국 · 쓰촨', '오래된 양조 터로 유명한 고급 농향형 백주예요.', { notes: '과일, 꽃', tier: 3, sweet: 3, body: 4 }),
+  B('수정방', ['shuijingfang', '水井坊', '수정방'], 'baijiu', '농향형 백주', '중국 · 쓰촨', '오래된 양조 터로 유명한 고급 농향형 백주예요.', { notes: '과일, 꽃', tier: 4, sweet: 3, body: 4 }),
   B('이과두주', ['이과두주', 'erguotou', '二锅头'], 'baijiu', '청향형 백주', '중국 · 베이징', '도수가 높고 저렴한 베이징 서민의 백주예요.', { notes: '깔끔함, 독함', tier: 1, sweet: 1, body: 3 }),
   B('소흥주', ['소흥주', 'shaoxing', '绍兴'], 'baijiu', '황주 (쌀 발효주)', '중국 · 저장', '쌀로 빚은 중국의 발효주. 데워 마시거나 요리에 써요.', { notes: '견과, 캐러멜', tier: 1, sweet: 3, body: 3 }),
   // ======== 더 늘린 브랜드 (2026-11) ========
@@ -347,7 +348,7 @@ const BASE = [
   B('롱몬', ['longmorn'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '블렌더들이 높게 평가하는 스페이사이드 몰트. 과일과 꿀 맛이 풍부해요.', { notes: '열대 과일, 꿀, 몰트', tier: 3, sweet: 3, body: 3 }),
   B('토민타울', ['tomintoul'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '"가장 부드러운 몰트"를 내세우는 가볍고 순한 스타일이에요.', { notes: '바닐라, 꿀, 사과', flagship: '10년', tier: 2, sweet: 3, body: 2 }),
   B('탐나불린', ['tamnavulin'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '부담 없는 가격의 부드러운 스페이사이드 몰트. 와인 캐스크 제품이 인기예요.', { notes: '사과, 토피, 꿀', flagship: '더블 캐스크', tier: 1, sweet: 3, body: 2 }),
-  B('아녹', ['ancnoc', 'an cnoc', 'knockdhu'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '녹두 증류소의 싱글 몰트. 꿀과 레몬의 깔끔한 맛이에요.', { notes: '꿀, 레몬, 몰트', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
+  B('아녹', ['ancnoc', 'an cnoc', 'knockdhu'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '녹두 증류소의 싱글 몰트. 꿀과 레몬의 깔끔한 맛이에요.', { notes: '꿀, 레몬, 몰트', flagship: '12년', tier: 3, sweet: 3, body: 2 }),
   B('글렌 기어리', ['glen garioch'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '하이랜드 동쪽의 오래된 증류소. 몰트·바닐라에 살짝 스파이시한 맛이에요.', { notes: '몰트, 바닐라, 스파이스', flagship: '12년', tier: 2, sweet: 3, body: 3 }),
   B('로열 로크나가', ['royal lochnagar', 'lochnagar'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '영국 왕실의 발모럴 성 근처에 있는 작은 증류소예요.', { notes: '셰리, 몰트, 과일', flagship: '12년', tier: 3, sweet: 3, body: 3 }),
   B('딘스턴', ['deanston'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '옛 방직 공장을 고쳐 만든 증류소. 꿀·몰트의 부드러운 맛이에요.', { notes: '꿀, 몰트, 사과', flagship: '12년', tier: 2, sweet: 3, body: 3 }),
@@ -355,7 +356,7 @@ const BASE = [
   B('툴리바딘', ['tullibardine'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드', '와인 캐스크 피니시 제품이 다양한 하이랜드 증류소예요.', { notes: '바닐라, 과일, 토피', tier: 2, sweet: 3, body: 3 }),
   B('벤 네비스', ['ben nevis'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 하이랜드(서부)', '영국 최고봉 벤 네비스 산자락의 증류소. 오일리하고 묵직한 개성이 있어요.', { notes: '과일, 오일리, 왁스', flagship: '10년', tier: 3, sweet: 3, body: 4 }),
   B('블라드녹', ['bladnoch'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '스코틀랜드 가장 남쪽의 로우랜드 증류소. 가볍고 과일 향이 나요.', { notes: '레몬, 바닐라, 풀', flagship: '10년', tier: 2, sweet: 3, body: 2 }),
-  B('빅 피트', ['big peat'], 'whisky', '블렌디드 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '아일라 증류소들의 몰트만 섞은 블렌디드 몰트. 이름처럼 피트가 강해요.', { notes: '피트 연기, 재, 바다', tier: 2, sweet: 2, body: 4, smoky: true }),
+  B('빅 피트', ['big peat'], 'whisky', '블렌디드 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '아일라 증류소들의 몰트만 섞은 블렌디드 몰트. 이름처럼 피트가 강해요.', { notes: '피트 연기, 재, 바다', tier: 3, sweet: 2, body: 4, smoky: true }),
   B('컴파스 박스', ['compass box', 'spice tree', 'peat monster'], 'whisky', '블렌디드 몰트 · 블렌디드 스카치', '스코틀랜드', '여러 증류소 원액을 골라 섞는 블렌딩 전문 회사. 제품마다 개성이 뚜렷해요.', { notes: '과일, 바닐라, 스파이스', flagship: '스파이스 트리 · 피트 몬스터', tier: 3, sweet: 3, body: 3 }),
   B('화이트 호스', ['white horse'], 'whisky', '블렌디드 스카치', '스코틀랜드', '라가불린 원액이 들어가 은은하게 스모키한 오래된 블렌디드예요.', { notes: '은은한 스모키, 곡물, 꿀', tier: 1, sweet: 2, body: 2 }),
   B('티처스', ["teacher's", 'teachers highland cream'], 'whisky', '블렌디드 스카치', '스코틀랜드', '몰트 비율이 높고 은은한 피트가 있는 가성비 블렌디드예요.', { notes: '은은한 피트, 몰트, 꿀', tier: 1, sweet: 2, body: 3 }),
@@ -364,7 +365,7 @@ const BASE = [
   B('골든블루', ['golden blue', 'goldenblue', '골든블루'], 'whisky', '블렌디드 위스키 (저도수)', '한국 (스코틀랜드 원액)', '스코틀랜드 원액으로 한국에서 만든 36.5도 안팎의 부드러운 위스키예요. 유흥 시장에서 많이 팔려요.', { notes: '부드러움, 꿀, 바닐라', tier: 1, sweet: 3, body: 2 }),
   B('스카치 블루', ['scotch blue'], 'whisky', '블렌디드 스카치', '한국 (스코틀랜드 원액)', '롯데칠성음료가 한국 시장에 맞춰 내놓은 블렌디드 스카치예요.', { notes: '부드러움, 꿀', tier: 1, sweet: 3, body: 2 }),
   B('기원 위스키', ['ki one', 'kione', 'three societies'], 'whisky', '싱글 몰트 위스키', '한국 · 남양주', '쓰리소사이어티스 증류소가 한국에서 만든 싱글 몰트예요. 여름이 더워 숙성이 빨라요.', { notes: '과일, 바닐라, 오크', tier: 3, sweet: 3, body: 3 }),
-  B('김창수 위스키', ['kimchangsoo', '김창수'], 'whisky', '싱글 몰트 위스키', '한국 · 김포', '김창수 대표가 작은 규모로 만드는 한국 싱글 몰트예요. 나올 때마다 빨리 팔려요.', { notes: '몰트, 과일, 오크', tier: 3, sweet: 3, body: 3 }),
+  B('김창수 위스키', ['kimchangsoo', '김창수'], 'whisky', '싱글 몰트 위스키', '한국 · 김포', '김창수 대표가 작은 규모로 만드는 한국 싱글 몰트예요. 나올 때마다 빨리 팔려요.', { notes: '몰트, 과일, 오크', tier: 4, sweet: 3, body: 3 }),
   B('파워스', ['powers irish', 'powers gold label', "powers john's lane"], 'whisky', '아이리시 위스키', '아일랜드', '팟 스틸 원액이 많아 스파이시하고 힘 있는 아이리시예요.', { notes: '스파이스, 꿀, 바닐라', tier: 1, sweet: 3, body: 3 }),
   B('그린 스팟', ['green spot', 'yellow spot'], 'whisky', '싱글 팟 스틸 아이리시', '아일랜드', '사과·보리·바닐라의 부드러운 싱글 팟 스틸 아이리시예요.', { notes: '사과, 보리, 바닐라', tier: 3, sweet: 3, body: 3 }),
   B('코네마라', ['connemara'], 'whisky', '아이리시 싱글 몰트 · 피트', '아일랜드', '피트를 쓴 드문 아이리시 싱글 몰트예요.', { notes: '은은한 피트, 꿀, 몰트', tier: 2, sweet: 3, body: 3, smoky: true }),
@@ -376,7 +377,7 @@ const BASE = [
   B('1792 버번', ['1792 bourbon', '1792 small batch', 'ridgemont reserve'], 'whisky', '버번', '미국 · 켄터키', '켄터키주가 생긴 해를 이름에 붙인, 호밀 비율이 높은 버번이에요.', { notes: '캐러멜, 호밀 스파이스', tier: 2, sweet: 3, body: 3 }),
   B('바질 헤이든', ['basil hayden', "basil hayden's"], 'whisky', '버번', '미국 · 켄터키', '호밀 비율이 높고 도수가 낮아(40도) 부드러운 버번이에요.', { notes: '호밀, 꿀, 후추', tier: 2, sweet: 3, body: 2 }),
   B('올드 그랜드대드', ['old grand-dad', 'old grand dad'], 'whisky', '버번', '미국 · 켄터키', '호밀 비율이 높은 오래된 가성비 버번이에요.', { notes: '호밀, 캐러멜', tier: 1, sweet: 2, body: 3 }),
-  B('웰러', ['w.l. weller', 'weller'], 'whisky', '휘티드 버번', '미국 · 켄터키', '호밀 대신 밀을 넣은 부드러운 버번. 인기가 많아 구하기 어려워요.', { notes: '캐러멜, 꿀, 빵', tier: 3, sweet: 4, body: 3 }),
+  B('웰러', ['w.l. weller', 'weller'], 'whisky', '휘티드 버번', '미국 · 켄터키', '호밀 대신 밀을 넣은 부드러운 버번. 인기가 많아 구하기 어려워요.', { notes: '캐러멜, 꿀, 빵', tier: 4, sweet: 4, body: 3 }),
   B('E.H. 테일러', ['e.h. taylor', 'colonel e.h. taylor', 'eh taylor'], 'whisky', '버번 (보틀드 인 본드)', '미국 · 켄터키', '버팔로 트레이스 증류소의 보틀드 인 본드 버번이에요.', { notes: '캐러멜, 시트러스, 스파이스', tier: 3, sweet: 3, body: 3 }),
   B('러셀스 리저브', ["russell's reserve", 'russells reserve'], 'whisky', '버번', '미국 · 켄터키', '와일드 터키 마스터 디스틸러 부자의 이름을 딴 고급 라인이에요.', { notes: '캐러멜, 바닐라, 오크', tier: 3, sweet: 3, body: 4 }),
   B('하이 웨스트', ['high west'], 'whisky', '라이 · 버번', '미국 · 유타', '여러 원액을 섞어 만드는 유타주의 증류소. 라이 위스키가 유명해요.', { notes: '호밀, 꿀, 스파이스', tier: 3, sweet: 3, body: 3 }),
@@ -385,10 +386,10 @@ const BASE = [
   B('치치부', ['chichibu', "ichiro's malt", 'ichiros malt', '秩父', 'イチローズモルト'], 'whisky', '재패니즈 위스키', '일본 · 사이타마', '2008년에 문을 연 작은 증류소. 이치로즈 몰트로 세계적인 평가를 받아 구하기 어려워요.', { notes: '과일, 꿀, 오크', tier: 4, sweet: 3, body: 3 }),
   B('마르스 위스키', ['mars whisky', 'mars shinshu', 'iwai', 'komagatake'], 'whisky', '재패니즈 위스키', '일본 · 나가노', '나가노현 신슈 증류소의 위스키. 이와이·코마가타케 라인이 있어요.', { notes: '꿀, 과일, 바닐라', flagship: '이와이 트래디션', tier: 2, sweet: 3, body: 3 }),
   B('아카시', ['akashi'], 'whisky', '재패니즈 위스키', '일본 · 효고', '효고현 아카시의 화이트 오크 증류소가 만드는 위스키예요.', { notes: '몰트, 꿀, 오크', tier: 2, sweet: 3, body: 2 }),
-  B('치타', ['chita', '知多'], 'whisky', '재패니즈 그레인 위스키', '일본 · 아이치', '산토리의 그레인 위스키. 가볍고 달콤해 하이볼로 많이 마셔요.', { notes: '꿀, 바닐라, 가벼움', tier: 2, sweet: 3, body: 2 }),
+  B('치타', ['chita', '知多'], 'whisky', '재패니즈 그레인 위스키', '일본 · 아이치', '산토리의 그레인 위스키. 가볍고 달콤해 하이볼로 많이 마셔요.', { notes: '꿀, 바닐라, 가벼움', tier: 3, sweet: 3, body: 2 }),
   B('후지 위스키', ['fuji whisky', 'fuji single grain', 'kirin fuji'], 'whisky', '재패니즈 위스키', '일본 · 시즈오카', '기린이 후지산 기슭의 증류소에서 만드는 위스키예요.', { notes: '꽃, 과일, 바닐라', tier: 2, sweet: 3, body: 2 }),
   B('사쿠라오', ['sakurao', '桜尾'], 'whisky', '재패니즈 위스키', '일본 · 히로시마', '히로시마의 진·위스키 증류소예요.', { notes: '몰트, 바다, 과일', tier: 2, sweet: 3, body: 2 }),
-  B('스타워드', ['starward'], 'whisky', '오스트레일리안 위스키', '호주 · 멜버른', '호주 레드 와인 캐스크를 많이 쓰는 멜버른 증류소예요.', { notes: '붉은 과일, 바닐라, 토피', tier: 2, sweet: 3, body: 3 }),
+  B('스타워드', ['starward'], 'whisky', '오스트레일리안 위스키', '호주 · 멜버른', '호주 레드 와인 캐스크를 많이 쓰는 멜버른 증류소예요.', { notes: '붉은 과일, 바닐라, 토피', tier: 3, sweet: 3, body: 3 }),
   B('펜더린', ['penderyn'], 'whisky', '웰시 위스키', '영국 · 웨일스', '웨일스의 대표 증류소. 마데이라 캐스크 제품이 유명해요.', { notes: '토피, 과일, 바닐라', tier: 2, sweet: 3, body: 2 }),
   B('폴 존', ['paul john'], 'whisky', '인디언 싱글 몰트', '인도 · 고아', '인도 고아의 싱글 몰트. 더운 기후에서 빨리 숙성돼요.', { notes: '열대 과일, 꿀, 스파이스', tier: 2, sweet: 3, body: 3 }),
   B('밀크 앤 허니', ['milk & honey', 'milk and honey'], 'whisky', '이스라엘 위스키', '이스라엘 · 텔아비브', '텔아비브의 증류소. 더운 기후로 숙성이 빨라요.', { notes: '꿀, 과일, 스파이스', tier: 3, sweet: 3, body: 3 }),
@@ -409,7 +410,7 @@ const BASE = [
   B('애넌데일', ['annandale'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '피트 없는 것과 피트 넣은 것을 함께 만드는 로우랜드 증류소예요.', { notes: '바닐라, 과일 (피트 라인은 스모키)', tier: 3, sweet: 3, body: 2 }),
   B('글렌 키스', ['glen keith'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '시바스 리갈 블렌드에 쓰이는 가볍고 과일 향의 몰트예요.', { notes: '사과, 배, 꿀', tier: 2, sweet: 3, body: 2 }),
   B('녹칸도', ['knockando'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', 'J&B 블렌드의 핵심 몰트. 가볍고 섬세해요.', { notes: '견과, 꿀, 가벼움', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
-  B('밀튼더프', ['miltonduff'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '발렌타인 블렌드의 핵심 몰트 중 하나예요.', { notes: '꽃, 꿀, 과일', tier: 2, sweet: 3, body: 2 }),
+  B('밀튼더프', ['miltonduff'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '발렌타인 블렌드의 핵심 몰트 중 하나예요.', { notes: '꽃, 꿀, 과일', tier: 3, sweet: 3, body: 2 }),
   B('글렌토커스', ['glentauchers'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '발렌타인 블렌드에 쓰이는 깔끔한 스페이사이드 몰트예요.', { notes: '꽃, 풀, 꿀', tier: 2, sweet: 3, body: 2 }),
   B('로즈뱅크', ['rosebank'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 로우랜드', '1993년에 문을 닫았다가 다시 열린 전설적인 로우랜드 증류소예요. 옛 원액은 아주 비싸요.', { notes: '꽃, 레몬, 풀', tier: 4, sweet: 3, body: 2 }),
   B('포트 엘런', ['port ellen'], 'whisky', '싱글 몰트 스카치 · 피트', '스코틀랜드 · 아일라', '1983년에 문을 닫았다가 다시 연 아일라의 전설적인 증류소. 옛 원액은 수집가용이에요.', { notes: '피트 연기, 시트러스, 바다', tier: 4, sweet: 2, body: 3, smoky: true }),
@@ -445,11 +446,11 @@ const BASE = [
   B('스태그', ['george t. stagg', 'stagg jr', 'stagg bourbon'], 'whisky', '버번 (배럴 프루프)', '미국 · 켄터키', '물을 타지 않은 아주 진하고 독한 버번. 구하기 아주 어려워요.', { notes: '캐러멜, 다크 초콜릿, 체리', tier: 4, sweet: 4, body: 5 }),
   B('반 윙클', ['pappy van winkle', 'old rip van winkle', 'van winkle'], 'whisky', '휘티드 버번', '미국 · 켄터키', '"패피"로 불리는 전설적인 휘티드 버번. 아주 비싸고 구하기 어려워요.', { notes: '캐러멜, 꿀, 오크', tier: 4, sweet: 4, body: 4 }),
   B('리텐하우스', ['rittenhouse rye', 'rittenhouse'], 'whisky', '라이 위스키 (보틀드 인 본드)', '미국 · 켄터키', '바텐더들이 칵테일용으로 아끼는 가성비 라이 위스키예요.', { notes: '호밀, 스파이스, 캐러멜', tier: 2, sweet: 2, body: 3 }),
-  B('사제락', ['sazerac rye', 'sazerac'], 'whisky', '라이 위스키', '미국 · 켄터키', '같은 이름의 칵테일로 유명한 라이 위스키예요.', { notes: '호밀, 정향, 감초', tier: 2, sweet: 2, body: 3 }),
+  B('사제락', ['sazerac rye', 'sazerac'], 'whisky', '라이 위스키', '미국 · 켄터키', '같은 이름의 칵테일로 유명한 라이 위스키예요.', { notes: '호밀, 정향, 감초', tier: 3, sweet: 2, body: 3 }),
   B('위슬피그', ['whistlepig'], 'whisky', '라이 위스키', '미국 · 버몬트', '돼지 그림 라벨의 고급 라이 위스키예요.', { notes: '호밀, 스파이스, 바닐라', tier: 3, sweet: 2, body: 3 }),
   B('래빗 홀', ['rabbit hole'], 'whisky', '버번 · 라이', '미국 · 켄터키', '켄터키 루이빌의 크래프트 증류소예요.', { notes: '캐러멜, 꿀, 스파이스', tier: 3, sweet: 3, body: 3 }),
   B('베이커스', ["baker's bourbon", 'bakers bourbon', 'bakers 7 year'], 'whisky', '버번 (스몰 배치)', '미국 · 켄터키', '짐 빔의 스몰 배치 컬렉션 중 하나로, 도수가 높고 진해요.', { notes: '캐러멜, 바닐라, 견과', tier: 3, sweet: 3, body: 4 }),
-  B('부커스', ["booker's", 'bookers bourbon'], 'whisky', '버번 (배럴 프루프)', '미국 · 켄터키', '짐 빔 6대 마스터 디스틸러 부커 노의 이름을 딴, 물을 타지 않은 버번이에요.', { notes: '캐러멜, 땅콩, 오크', tier: 3, sweet: 3, body: 5 }),
+  B('부커스', ["booker's", 'bookers bourbon'], 'whisky', '버번 (배럴 프루프)', '미국 · 켄터키', '짐 빔 6대 마스터 디스틸러 부커 노의 이름을 딴, 물을 타지 않은 버번이에요.', { notes: '캐러멜, 땅콩, 오크', tier: 4, sweet: 3, body: 5 }),
   B('올드 크로우', ['old crow'], 'whisky', '버번', '미국 · 켄터키', '아주 오래된 브랜드의 저가 버번이에요.', { notes: '옥수수, 캐러멜', tier: 1, sweet: 3, body: 2 }),
   B('젠틀맨 잭', ['gentleman jack'], 'whisky', '테네시 위스키', '미국 · 테네시', '잭 다니엘 원액을 숯에 두 번 걸러 더 부드럽게 만든 제품이에요.', { notes: '바닐라, 캐러멜, 부드러움', tier: 2, sweet: 4, body: 2 }),
   B('발코네스', ['balcones'], 'whisky', '아메리칸 싱글 몰트 · 콘 위스키', '미국 · 텍사스', '텍사스 더위에서 빠르게 숙성하는 크래프트 증류소예요.', { notes: '구운 옥수수, 브라운 슈거, 스모키', tier: 3, sweet: 3, body: 4 }),
@@ -466,16 +467,16 @@ const BASE = [
   B('가루이자와', ['karuizawa', '軽井沢'], 'whisky', '재패니즈 싱글 몰트', '일본 · 나가노', '2000년에 문을 닫은 전설적인 증류소. 남은 원액은 경매에서 아주 비싸게 팔려요.', { notes: '셰리, 말린 과일, 스모키', tier: 4, sweet: 3, body: 5 }),
   B('하뉴', ['hanyu', '羽生'], 'whisky', '재패니즈 싱글 몰트', '일본 · 사이타마', '치치부를 세운 아쿠토 이치로 집안의 옛 증류소. 카드 시리즈가 유명해요.', { notes: '과일, 오크, 스파이스', tier: 4, sweet: 3, body: 4 }),
   B('시노부', ['shinobu'], 'whisky', '재패니즈 블렌디드', '일본 · 니가타', '일본 미즈나라 오크 피니시를 한 위스키예요.', { notes: '백단향, 꿀, 오크', tier: 2, sweet: 3, body: 2 }),
-  B('마쓰이 위스키', ['matsui whisky', 'kurayoshi', '倉吉', 'the tottori'], 'whisky', '재패니즈 위스키', '일본 · 돗토리', '마쓰이 주조의 구라요시·돗토리 위스키예요.', { notes: '몰트, 꿀, 과일', tier: 2, sweet: 3, body: 2 }),
-  B('나가하마', ['nagahama', '長濱'], 'whisky', '재패니즈 싱글 몰트', '일본 · 시가', '맥주 양조장에서 시작한 아주 작은 증류소예요.', { notes: '몰트, 과일, 오크', tier: 3, sweet: 3, body: 3 }),
-  B('가노스케', ['kanosuke', '嘉之助'], 'whisky', '재패니즈 싱글 몰트', '일본 · 가고시마', '쇼추 회사가 바닷가에 세운 증류소. 쇼추 캐스크를 쓰기도 해요.', { notes: '꿀, 바닐라, 과일', tier: 3, sweet: 3, body: 2 }),
+  B('마쓰이 위스키', ['matsui whisky', 'kurayoshi', '倉吉', 'the tottori'], 'whisky', '재패니즈 위스키', '일본 · 돗토리', '마쓰이 주조의 구라요시·돗토리 위스키예요.', { notes: '몰트, 꿀, 과일', tier: 3, sweet: 3, body: 2 }),
+  B('나가하마', ['nagahama', '長濱'], 'whisky', '재패니즈 싱글 몰트', '일본 · 시가', '맥주 양조장에서 시작한 아주 작은 증류소예요.', { notes: '몰트, 과일, 오크', tier: 4, sweet: 3, body: 3 }),
+  B('가노스케', ['kanosuke', '嘉之助'], 'whisky', '재패니즈 싱글 몰트', '일본 · 가고시마', '쇼추 회사가 바닷가에 세운 증류소. 쇼추 캐스크를 쓰기도 해요.', { notes: '꿀, 바닐라, 과일', tier: 4, sweet: 3, body: 2 }),
   B('사부로마루', ['saburomaru', '三郎丸'], 'whisky', '재패니즈 싱글 몰트 · 피트', '일본 · 도야마', '피트 몰트로 유명한 도야마의 증류소. 타로 카드 시리즈가 인기예요.', { notes: '피트 연기, 몰트', tier: 3, sweet: 2, body: 3, smoky: true }),
   B('야마자쿠라', ['yamazakura', '山桜', 'asaka distillery'], 'whisky', '재패니즈 위스키', '일본 · 후쿠시마', '사사노카와 주조의 아사카 증류소가 만드는 위스키예요.', { notes: '꽃, 꿀, 몰트', tier: 2, sweet: 3, body: 2 }),
-  B('산토리 로열', ['suntory royal'], 'whisky', '재패니즈 블렌디드', '일본', '야마자키·하쿠슈 원액을 섞은 산토리의 오래된 고급 블렌디드예요.', { notes: '셰리, 꿀, 오크', tier: 2, sweet: 3, body: 3 }),
-  B('후지산로쿠', ['fuji-sanroku', 'fujisanroku', '富士山麓'], 'whisky', '재패니즈 블렌디드', '일본 · 시즈오카', '기린 후지고텐바 증류소의 블렌디드 위스키예요.', { notes: '과일, 바닐라, 스파이스', tier: 2, sweet: 3, body: 2 }),
+  B('산토리 로열', ['suntory royal'], 'whisky', '재패니즈 블렌디드', '일본', '야마자키·하쿠슈 원액을 섞은 산토리의 오래된 고급 블렌디드예요.', { notes: '셰리, 꿀, 오크', tier: 3, sweet: 3, body: 3 }),
+  B('후지산로쿠', ['fuji-sanroku', 'fujisanroku', '富士山麓'], 'whisky', '재패니즈 블렌디드', '일본 · 시즈오카', '기린 후지고텐바 증류소의 블렌디드 위스키예요.', { notes: '과일, 바닐라, 스파이스', tier: 3, sweet: 3, body: 2 }),
   // ---------- 그 밖의 나라 ----------
   B('오마르', ['omar whisky', 'omar single malt', 'nantou distillery'], 'whisky', '대만 싱글 몰트', '대만 · 난터우', '대만 담배주류공사 난터우 증류소의 싱글 몰트. 과일 와인 캐스크 제품이 있어요.', { notes: '열대 과일, 꿀', tier: 2, sweet: 3, body: 3 }),
-  B('인드리', ['indri', 'piccadily distilleries'], 'whisky', '인디언 싱글 몰트', '인도 · 하리아나', '여러 국제 대회에서 상을 받은 인도 싱글 몰트예요.', { notes: '과일, 스파이스, 꿀', tier: 2, sweet: 3, body: 3 }),
+  B('인드리', ['indri', 'piccadily distilleries'], 'whisky', '인디언 싱글 몰트', '인도 · 하리아나', '여러 국제 대회에서 상을 받은 인도 싱글 몰트예요.', { notes: '과일, 스파이스, 꿀', tier: 3, sweet: 3, body: 3 }),
   B('람푸르', ['rampur'], 'whisky', '인디언 싱글 몰트', '인도 · 우타르프라데시', '히말라야 기슭에서 빠르게 숙성하는 인도 싱글 몰트예요.', { notes: '열대 과일, 꿀, 스파이스', tier: 3, sweet: 3, body: 3 }),
   B('맥도웰스', ["mcdowell's", 'mcdowells no.1', 'mcdowells'], 'whisky', '인디언 위스키', '인도', '세계에서 가장 많이 팔리는 위스키 중 하나인 인도 위스키예요.', { notes: '달콤함, 가벼움', tier: 1, sweet: 4, body: 2 }),
   B('오피서스 초이스', ["officer's choice", 'officers choice'], 'whisky', '인디언 위스키', '인도', '판매량으로는 세계 최대 수준의 인도 위스키예요.', { notes: '달콤함, 가벼움', tier: 1, sweet: 4, body: 2 }),
@@ -515,7 +516,7 @@ const BASE = [
   B('소비에스키', ['sobieski'], 'vodka', '보드카', '폴란드', '폴란드 호밀로 만든 가성비 보드카예요.', { notes: '호밀, 깔끔함', tier: 1, sweet: 1, body: 2 }),
   B('주브로카', ['zubrowka', 'żubrówka', 'bison grass'], 'vodka', '허브 보드카', '폴란드', '들소풀(바이슨 그래스) 한 줄기를 병에 넣은 향긋한 폴란드 보드카예요. 사과 주스와 잘 어울려요.', { notes: '풀, 바닐라, 코코넛', tier: 1, sweet: 2, body: 2 }),
   B('쇼팽', ['chopin vodka', 'chopin'], 'vodka', '보드카', '폴란드', '감자로 만든 부드럽고 묵직한 폴란드 보드카예요.', { notes: '크리미함, 감자', tier: 2, sweet: 2, body: 3 }),
-  B('레이카', ['reyka'], 'vodka', '보드카', '아이슬란드', '아이슬란드 용암석으로 거르는 보드카예요.', { notes: '깔끔함, 미네랄', tier: 1, sweet: 1, body: 1 }),
+  B('레이카', ['reyka'], 'vodka', '보드카', '아이슬란드', '아이슬란드 용암석으로 거르는 보드카예요.', { notes: '깔끔함, 미네랄', tier: 2, sweet: 1, body: 1 }),
   B('크리스털 헤드', ['crystal head'], 'vodka', '보드카', '캐나다', '해골 모양 병으로 유명한 보드카예요.', { notes: '깔끔함, 부드러움', tier: 2, sweet: 1, body: 2 }),
 
   // ---------- 진 더 ----------
@@ -535,25 +536,25 @@ const BASE = [
   B('엘 도라도', ['el dorado rum', 'el dorado'], 'rum', '데메라라 럼', '가이아나', '가이아나의 오래된 증류기로 만든 진하고 달콤한 럼이에요.', { notes: '흑설탕, 바닐라, 말린 과일', flagship: '12년', tier: 2, sweet: 4, body: 4 }),
   B('플랜테이션', ['plantation rum', 'planteray'], 'rum', '럼', '카리브해 여러 나라', '여러 나라 럼을 골라 숙성·블렌딩하는 럼. 지금은 플랜테레이로 이름이 바뀌었어요.', { notes: '바나나, 바닐라, 오크', tier: 2, sweet: 3, body: 3 }),
   B('고슬링스', ["gosling's", 'goslings'], 'rum', '다크 럼', '버뮤다', '다크 앤 스토미 칵테일의 기본이 되는 버뮤다 다크 럼이에요.', { notes: '당밀, 캐러멜, 바닐라', tier: 1, sweet: 4, body: 4 }),
-  B('세일러 제리', ['sailor jerry'], 'rum', '스파이스드 럼', '미국령 버진아일랜드', '바닐라·계피 향을 더한 스파이스드 럼이에요.', { notes: '바닐라, 계피', tier: 1, sweet: 4, body: 3 }),
-  B('돈 파파', ['don papa'], 'rum', '럼', '필리핀', '필리핀 사탕수수로 만든 달콤하고 부드러운 럼이에요.', { notes: '바닐라, 꿀, 말린 과일', tier: 2, sweet: 4, body: 3 }),
+  B('세일러 제리', ['sailor jerry'], 'rum', '스파이스드 럼', '미국령 버진아일랜드', '바닐라·계피 향을 더한 스파이스드 럼이에요.', { notes: '바닐라, 계피', tier: 2, sweet: 4, body: 3 }),
+  B('돈 파파', ['don papa'], 'rum', '럼', '필리핀', '필리핀 사탕수수로 만든 달콤하고 부드러운 럼이에요.', { notes: '바닐라, 꿀, 말린 과일', tier: 3, sweet: 4, body: 3 }),
   B('플로르 데 카냐', ['flor de cana', 'flor de caña'], 'rum', '럼', '니카라과', '화산 지대에서 숙성하는 니카라과의 가볍고 깔끔한 럼이에요.', { notes: '바닐라, 오크', tier: 2, sweet: 2, body: 2 }),
   B('바르셀로', ['barcelo', 'barceló'], 'rum', '럼', '도미니카 공화국', '도미니카의 부드럽고 달콤한 럼이에요.', { notes: '캐러멜, 바닐라', tier: 1, sweet: 3, body: 3 }),
 
   // ---------- 데킬라·메스칼 더 ----------
-  B('사우자', ['sauza'], 'tequila', '데킬라', '멕시코 · 할리스코', '가성비 데킬라로 많이 쓰이는 오래된 브랜드예요.', { notes: '아가베, 후추', tier: 1, sweet: 2, body: 2 }),
-  B('엘 히마도르', ['el jimador', 'jimador'], 'tequila', '데킬라 (100% 아가베)', '멕시코 · 할리스코', '100% 아가베로 만든 가성비 데킬라예요.', { notes: '아가베, 시트러스', tier: 1, sweet: 2, body: 2 }),
-  B('오르니토스', ['hornitos'], 'tequila', '데킬라 (100% 아가베)', '멕시코 · 할리스코', '100% 아가베로 만든 부담 없는 데킬라예요.', { notes: '아가베, 바닐라', tier: 1, sweet: 2, body: 2 }),
+  B('사우자', ['sauza'], 'tequila', '데킬라', '멕시코 · 할리스코', '가성비 데킬라로 많이 쓰이는 오래된 브랜드예요.', { notes: '아가베, 후추', tier: 2, sweet: 2, body: 2 }),
+  B('엘 히마도르', ['el jimador', 'jimador'], 'tequila', '데킬라 (100% 아가베)', '멕시코 · 할리스코', '100% 아가베로 만든 가성비 데킬라예요.', { notes: '아가베, 시트러스', tier: 2, sweet: 2, body: 2 }),
+  B('오르니토스', ['hornitos'], 'tequila', '데킬라 (100% 아가베)', '멕시코 · 할리스코', '100% 아가베로 만든 부담 없는 데킬라예요.', { notes: '아가베, 바닐라', tier: 2, sweet: 2, body: 2 }),
   B('카사 노블레', ['casa noble'], 'tequila', '데킬라 (100% 아가베)', '멕시코 · 할리스코', '유기농 아가베로 만드는 고급 데킬라예요.', { notes: '아가베, 바닐라, 오크', tier: 3, sweet: 3, body: 3 }),
   B('400 코네호스', ['400 conejos'], 'tequila', '메스칼', '멕시코 · 오악사카', '에스파딘 아가베로 만든 스모키한 메스칼이에요.', { notes: '훈연, 아가베', tier: 2, sweet: 2, body: 3, smoky: true }),
   B('델 마게이', ['del maguey'], 'tequila', '메스칼', '멕시코 · 오악사카', '마을별로 만든 싱글 빌리지 메스칼로 유명해요.', { notes: '훈연, 과일, 흙', tier: 3, sweet: 2, body: 3, smoky: true }),
-  B('몬테 알반', ['monte alban'], 'tequila', '메스칼', '멕시코 · 오악사카', '병에 애벌레(구사노)가 든 것으로 유명한 메스칼이에요.', { notes: '훈연, 아가베', tier: 1, sweet: 2, body: 2, smoky: true }),
+  B('몬테 알반', ['monte alban'], 'tequila', '메스칼', '멕시코 · 오악사카', '병에 애벌레(구사노)가 든 것으로 유명한 메스칼이에요.', { notes: '훈연, 아가베', tier: 2, sweet: 2, body: 2, smoky: true }),
 
   // ---------- 리큐르 더 ----------
-  B('서던 컴포트', ['southern comfort'], 'liqueur', '위스키 베이스 리큐르', '미국', '복숭아·오렌지·스파이스 향을 더한 달콤한 리큐르예요.', { notes: '복숭아, 오렌지, 스파이스', tier: 1, sweet: 4, body: 3 }),
-  B('파이어볼', ['fireball cinnamon', 'fireball'], 'liqueur', '시나몬 위스키 리큐르', '미국 · 캐나다', '계피 사탕 맛이 강한 달콤한 리큐르예요. 차갑게 샷으로 마셔요.', { notes: '계피, 설탕', tier: 1, sweet: 5, body: 2 }),
+  B('서던 컴포트', ['southern comfort'], 'liqueur', '위스키 베이스 리큐르', '미국', '복숭아·오렌지·스파이스 향을 더한 달콤한 리큐르예요.', { notes: '복숭아, 오렌지, 스파이스', tier: 2, sweet: 4, body: 3 }),
+  B('파이어볼', ['fireball cinnamon', 'fireball'], 'liqueur', '시나몬 위스키 리큐르', '미국 · 캐나다', '계피 사탕 맛이 강한 달콤한 리큐르예요. 차갑게 샷으로 마셔요.', { notes: '계피, 설탕', tier: 2, sweet: 5, body: 2 }),
   B('갈리아노', ['galliano'], 'liqueur', '허브 리큐르', '이탈리아', '긴 병에 담긴 노란 바닐라·아니스 향 리큐르예요.', { notes: '바닐라, 아니스', tier: 2, sweet: 4, body: 3 }),
-  B('베네딕틴', ['benedictine', 'bénédictine'], 'liqueur', '허브 리큐르', '프랑스', '27가지 허브와 향신료로 만든 꿀 같은 허브 리큐르예요.', { notes: '꿀, 허브, 향신료', tier: 2, sweet: 4, body: 3 }),
+  B('베네딕틴', ['benedictine', 'bénédictine'], 'liqueur', '허브 리큐르', '프랑스', '27가지 허브와 향신료로 만든 꿀 같은 허브 리큐르예요.', { notes: '꿀, 허브, 향신료', tier: 3, sweet: 4, body: 3 }),
   B('체리 히링', ['cherry heering', 'heering'], 'liqueur', '체리 리큐르', '덴마크', '덴마크 체리로 만든 진한 체리 리큐르예요. 싱가포르 슬링에 들어가요.', { notes: '체리, 아몬드', tier: 2, sweet: 5, body: 3 }),
   B('룩사르도', ['luxardo', 'maraschino'], 'liqueur', '마라스키노 체리 리큐르', '이탈리아', '마라스카 체리로 만든 투명한 리큐르예요. 칵테일용 체리로도 유명해요.', { notes: '체리, 아몬드, 꽃', tier: 2, sweet: 4, body: 2 }),
   B('아마로 몬테네그로', ['amaro montenegro', 'montenegro'], 'liqueur', '아마로 (쌉쌀한 허브 리큐르)', '이탈리아', '오렌지 껍질·허브의 쌉쌀달콤한 이탈리아 아마로예요.', { notes: '오렌지, 장미, 허브', tier: 2, sweet: 3, body: 3 }),
@@ -561,16 +562,16 @@ const BASE = [
   B('아베르나', ['averna'], 'liqueur', '아마로', '이탈리아 · 시칠리아', '캐러멜·감초 향의 부드러운 시칠리아 아마로예요.', { notes: '캐러멜, 감초, 오렌지', tier: 2, sweet: 3, body: 3 }),
   B('치나르', ['cynar'], 'liqueur', '아마로', '이탈리아', '아티초크를 넣은 쌉쌀한 아마로예요.', { notes: '쓴맛, 허브', tier: 1, sweet: 2, body: 3 }),
   B('리몬첼로', ['limoncello'], 'liqueur', '레몬 리큐르', '이탈리아 · 남부', '레몬 껍질을 담가 만든 달콤한 남부 이탈리아 리큐르. 아주 차갑게 마셔요.', { notes: '레몬, 설탕', tier: 1, sweet: 5, body: 2 }),
-  B('삼부카', ['sambuca', 'molinari'], 'liqueur', '아니스 리큐르', '이탈리아', '아니스(팔각) 향이 강한 투명한 리큐르예요. 커피 원두를 띄워 마시기도 해요.', { notes: '아니스, 감초', tier: 1, sweet: 4, body: 2 }),
-  B('페르노', ['pernod'], 'liqueur', '아니스 리큐르', '프랑스', '아니스 향의 프랑스 리큐르. 물을 타면 뿌옇게 변해요.', { notes: '아니스, 허브', tier: 1, sweet: 3, body: 2 }),
-  B('리카르', ['ricard'], 'liqueur', '파스티스', '프랑스 · 마르세유', '감초·아니스 향의 프랑스 파스티스예요. 물과 섞어 마셔요.', { notes: '아니스, 감초', tier: 1, sweet: 3, body: 2 }),
+  B('삼부카', ['sambuca', 'molinari'], 'liqueur', '아니스 리큐르', '이탈리아', '아니스(팔각) 향이 강한 투명한 리큐르예요. 커피 원두를 띄워 마시기도 해요.', { notes: '아니스, 감초', tier: 2, sweet: 4, body: 2 }),
+  B('페르노', ['pernod'], 'liqueur', '아니스 리큐르', '프랑스', '아니스 향의 프랑스 리큐르. 물을 타면 뿌옇게 변해요.', { notes: '아니스, 허브', tier: 2, sweet: 3, body: 2 }),
+  B('리카르', ['ricard'], 'liqueur', '파스티스', '프랑스 · 마르세유', '감초·아니스 향의 프랑스 파스티스예요. 물과 섞어 마셔요.', { notes: '아니스, 감초', tier: 2, sweet: 3, body: 2 }),
   B('압생트', ['absinthe', 'absinth'], 'liqueur', '압생트', '프랑스 · 스위스', '향쑥·아니스로 만든 도수 높은 초록색 술. 물과 설탕을 더해 마셔요.', { notes: '아니스, 허브, 쓴맛', tier: 2, sweet: 1, body: 2 }),
   B('볼스', ['bols'], 'liqueur', '리큐르 · 제네버', '네덜란드', '1575년부터 이어진 네덜란드 리큐르 브랜드. 칵테일용 색색의 리큐르가 많아요.', { notes: '과일, 단맛', tier: 1, sweet: 5, body: 2 }),
   B('드 카이퍼', ['de kuyper', 'dekuyper'], 'liqueur', '과일 리큐르', '네덜란드', '칵테일용 과일 리큐르를 다양하게 만드는 네덜란드 브랜드예요.', { notes: '과일, 단맛', tier: 1, sweet: 5, body: 2 }),
   B('티아 마리아', ['tia maria'], 'liqueur', '커피 리큐르', '자메이카 기원', '자메이카 커피와 럼으로 만든 커피 리큐르예요.', { notes: '커피, 바닐라', tier: 1, sweet: 4, body: 3 }),
   B('크렘 드 카시스', ['creme de cassis', 'cassis'], 'liqueur', '블랙커런트 리큐르', '프랑스 · 부르고뉴', '블랙커런트로 만든 진한 리큐르. 화이트 와인에 섞으면 키르예요.', { notes: '블랙커런트', tier: 1, sweet: 5, body: 3 }),
   B('마리 브리자르', ['marie brizard'], 'liqueur', '리큐르', '프랑스 · 보르도', '보르도의 오래된 리큐르 회사. 아니스·과일 리큐르가 있어요.', { notes: '아니스, 과일', tier: 1, sweet: 4, body: 2 }),
-  B('아마룰라', ['amarula'], 'liqueur', '크림 리큐르', '남아프리카공화국', '마룰라 열매와 크림으로 만든 달콤한 크림 리큐르예요.', { notes: '캐러멜, 크림, 과일', tier: 1, sweet: 5, body: 4 }),
+  B('아마룰라', ['amarula'], 'liqueur', '크림 리큐르', '남아프리카공화국', '마룰라 열매와 크림으로 만든 달콤한 크림 리큐르예요.', { notes: '캐러멜, 크림, 과일', tier: 2, sweet: 5, body: 4 }),
   B('고디바 리큐르', ['godiva liqueur', 'godiva chocolate liqueur'], 'liqueur', '초콜릿 리큐르', '벨기에 브랜드', '초콜릿 회사 고디바의 초콜릿 크림 리큐르예요.', { notes: '초콜릿, 크림', tier: 2, sweet: 5, body: 4 }),
   B('스트레가', ['strega'], 'liqueur', '허브 리큐르', '이탈리아', '사프란으로 노란색을 낸 허브 리큐르예요.', { notes: '허브, 민트, 사프란', tier: 2, sweet: 4, body: 3 }),
   B('핌스', ["pimm's", 'pimms'], 'liqueur', '진 베이스 리큐르', '영국', '진에 허브·과일 향을 더한 술. 레모네이드와 과일을 넣은 핌스 컵이 여름 칵테일로 유명해요.', { notes: '허브, 오렌지, 쌉쌀함', tier: 1, sweet: 3, body: 2 }),
@@ -578,8 +579,8 @@ const BASE = [
 
   // ---------- 베르무트·식전주 (와인 베이스) ----------
   B('친자노', ['cinzano'], 'wine', '베르무트', '이탈리아', '마티니와 함께 대표적인 이탈리아 베르무트예요.', { notes: '허브, 바닐라, 단맛', tier: 1, sweet: 4, body: 2 }),
-  B('노일리 프랏', ['noilly prat'], 'wine', '드라이 베르무트', '프랑스', '드라이 마티니 칵테일에 쓰는 프랑스 드라이 베르무트예요.', { notes: '허브, 드라이', tier: 1, sweet: 1, body: 2 }),
-  B('카르파노', ['carpano antica', 'antica formula', 'punt e mes', 'carpano'], 'wine', '스위트 베르무트', '이탈리아 · 토리노', '진하고 바닐라 향이 나는 고급 스위트 베르무트예요. 네그로니·맨해튼에 써요.', { notes: '바닐라, 허브, 쌉쌀함', tier: 2, sweet: 4, body: 3 }),
+  B('노일리 프랏', ['noilly prat'], 'wine', '드라이 베르무트', '프랑스', '드라이 마티니 칵테일에 쓰는 프랑스 드라이 베르무트예요.', { notes: '허브, 드라이', tier: 2, sweet: 1, body: 2 }),
+  B('카르파노', ['carpano antica', 'antica formula', 'punt e mes', 'carpano'], 'wine', '스위트 베르무트', '이탈리아 · 토리노', '진하고 바닐라 향이 나는 고급 스위트 베르무트예요. 네그로니·맨해튼에 써요.', { notes: '바닐라, 허브, 쌉쌀함', tier: 3, sweet: 4, body: 3 }),
   B('릴레', ['lillet'], 'wine', '와인 베이스 식전주', '프랑스 · 보르도', '보르도 와인에 과일 리큐르를 섞은 식전주예요. 차갑게 토닉과 섞어 마셔요.', { notes: '오렌지, 꿀', tier: 2, sweet: 3, body: 2 }),
 
   // ---------- 칠레·아르헨티나 와인 더 ----------
@@ -588,7 +589,7 @@ const BASE = [
   B('운두라가', ['undurraga'], 'wine', '칠레 와인', '칠레', '1885년부터 이어진 칠레 와이너리. 스파클링도 만들어요.', { notes: '과일, 산뜻함', tier: 1, sweet: 2, body: 3 }),
   B('비냐 마이포', ['vina maipo', 'viña maipo'], 'wine', '칠레 와인', '칠레', '마트에서 쉽게 보이는 가성비 칠레 와인이에요.', { notes: '블랙베리, 부드러움', tier: 1, sweet: 2, body: 3 }),
   B('루이스 펠리페 에드워즈', ['luis felipe edwards'], 'wine', '칠레 와인', '칠레 · 콜차구아', '콜차구아 밸리의 가족 와이너리. 가성비가 좋아요.', { notes: '잘 익은 과일', tier: 1, sweet: 2, body: 3 }),
-  B('타라파카', ['tarapaca', 'tarapacá'], 'wine', '칠레 와인', '칠레 · 마이포', '1874년에 세워진 마이포 밸리의 와이너리예요.', { notes: '블랙커런트, 오크', tier: 1, sweet: 2, body: 3 }),
+  B('타라파카', ['tarapaca', 'tarapacá'], 'wine', '칠레 와인', '칠레 · 마이포', '1874년에 세워진 마이포 밸리의 와이너리예요.', { notes: '블랙커런트, 오크', tier: 2, sweet: 2, body: 3 }),
   B('몬테그라스', ['montgras'], 'wine', '칠레 와인', '칠레', '콜차구아 밸리를 중심으로 한 칠레 와이너리예요.', { notes: '과일, 스파이스', tier: 1, sweet: 2, body: 3 }),
   B('에스쿠도 로호', ['escudo rojo'], 'wine', '칠레 와인', '칠레', '보르도의 바롱 필립 드 로칠드가 칠레에서 만드는 와인이에요.', { notes: '블랙커런트, 스파이스', tier: 2, sweet: 2, body: 4 }),
   B('라포스톨', ['lapostolle', 'clos apalta'], 'wine', '칠레 와인', '칠레 · 콜차구아', '프랑스 그랑 마르니에 가문이 세운 와이너리. 클로 아팔타가 최고급 와인이에요.', { notes: '블랙베리, 초콜릿', tier: 2, sweet: 2, body: 4 }),
@@ -615,7 +616,7 @@ const BASE = [
   B('그랜트 버지', ['grant burge'], 'wine', '호주 와인', '호주 · 바로사', '바로사의 가족 와이너리예요.', { notes: '블랙베리, 바닐라', tier: 2, sweet: 2, body: 4 }),
   B('브랜콧', ['brancott', 'brancott estate'], 'wine', '뉴질랜드 와인', '뉴질랜드 · 말버러', '말버러에 소비뇽 블랑을 처음 심은 와이너리로 알려져 있어요.', { notes: '패션프루트, 풀', tier: 1, sweet: 1, body: 2 }),
   B('세인트 클레어', ['saint clair'], 'wine', '뉴질랜드 와인', '뉴질랜드 · 말버러', '향이 진한 말버러 소비뇽 블랑으로 유명해요.', { notes: '패션프루트, 라임', tier: 2, sweet: 1, body: 2 }),
-  B('마투아', ['matua'], 'wine', '뉴질랜드 와인', '뉴질랜드', '뉴질랜드 소비뇽 블랑을 일찍 시작한 와이너리예요.', { notes: '시트러스, 풀', tier: 1, sweet: 1, body: 2 }),
+  B('마투아', ['matua'], 'wine', '뉴질랜드 와인', '뉴질랜드', '뉴질랜드 소비뇽 블랑을 일찍 시작한 와이너리예요.', { notes: '시트러스, 풀', tier: 2, sweet: 1, body: 2 }),
   B('도그 포인트', ['dog point'], 'wine', '뉴질랜드 와인', '뉴질랜드 · 말버러', '말버러의 평가 좋은 소비뇽 블랑·피노 누아 와이너리예요.', { notes: '시트러스, 미네랄', tier: 2, sweet: 1, body: 2 }),
 
   // ---------- 미국 와인 더 ----------
@@ -628,11 +629,11 @@ const BASE = [
   B('스택스 립', ["stag's leap", 'stags leap'], 'wine', '나파 밸리 와인', '미국 · 나파 밸리', '1976년 파리의 심판에서 카베르네 소비뇽으로 우승한 와이너리예요.', { notes: '블랙체리, 허브', tier: 3, sweet: 1, body: 4 }),
   B('라 크레마', ['la crema'], 'wine', '캘리포니아 와인', '미국 · 소노마', '샤르도네·피노 누아로 알려진 와이너리예요.', { notes: '체리, 사과, 바닐라', tier: 2, sweet: 2, body: 3 }),
   B('메이오미', ['meiomi'], 'wine', '캘리포니아 피노 누아', '미국 · 캘리포니아', '부드럽고 과일 향이 풍부한 피노 누아로 인기예요.', { notes: '딸기, 모카, 바닐라', tier: 2, sweet: 3, body: 3 }),
-  B('보글', ['bogle'], 'wine', '캘리포니아 와인', '미국 · 캘리포니아', '가성비 좋은 캘리포니아 가족 와이너리예요.', { notes: '과일, 바닐라', tier: 1, sweet: 2, body: 3 }),
+  B('보글', ['bogle'], 'wine', '캘리포니아 와인', '미국 · 캘리포니아', '가성비 좋은 캘리포니아 가족 와이너리예요.', { notes: '과일, 바닐라', tier: 2, sweet: 2, body: 3 }),
   B('더 프리즈너', ['the prisoner', 'prisoner wine'], 'wine', '나파 밸리 레드 블렌드', '미국 · 나파 밸리', '진판델을 중심으로 한 진하고 부드러운 레드 블렌드예요.', { notes: '블랙베리, 초콜릿, 바닐라', tier: 3, sweet: 3, body: 5 }),
   B('케이크브레드', ['cakebread'], 'wine', '나파 밸리 와인', '미국 · 나파 밸리', '샤르도네와 카베르네 소비뇽으로 알려진 나파 가족 와이너리예요.', { notes: '사과, 바닐라 / 블랙커런트', tier: 3, sweet: 2, body: 4 }),
   B('파 니엔테', ['far niente'], 'wine', '나파 밸리 와인', '미국 · 나파 밸리', '고급 카베르네 소비뇽과 샤르도네로 유명한 나파 와이너리예요.', { notes: '블랙커런트, 오크', tier: 4, sweet: 2, body: 4 }),
-  B('샤토 생 미셸', ['chateau ste. michelle', 'chateau ste michelle', 'ste michelle'], 'wine', '워싱턴 와인', '미국 · 워싱턴', '워싱턴주의 대표 와이너리. 리슬링이 유명해요.', { notes: '복숭아, 사과', tier: 1, sweet: 3, body: 2 }),
+  B('샤토 생 미셸', ['chateau ste. michelle', 'chateau ste michelle', 'ste michelle'], 'wine', '워싱턴 와인', '미국 · 워싱턴', '워싱턴주의 대표 와이너리. 리슬링이 유명해요.', { notes: '복숭아, 사과', tier: 2, sweet: 3, body: 2 }),
   B('쉐이퍼', ['shafer'], 'wine', '나파 밸리 와인', '미국 · 나파 밸리', '힐사이드 셀렉트 카베르네로 유명한 나파 와이너리예요.', { notes: '블랙베리, 초콜릿', tier: 4, sweet: 2, body: 5 }),
 
   // ---------- 프랑스 와인 더 ----------
@@ -686,7 +687,7 @@ const BASE = [
   B('비온디 산티', ['biondi santi', 'biondi-santi'], 'wine', '브루넬로 디 몬탈치노', '이탈리아 · 토스카나', '브루넬로 디 몬탈치노를 처음 만든 가문이에요.', { notes: '체리, 가죽, 허브', tier: 4, sweet: 1, body: 4 }),
   B('카사노바 디 네리', ['casanova di neri'], 'wine', '브루넬로 디 몬탈치노', '이탈리아 · 토스카나', '평가 높은 브루넬로 디 몬탈치노 생산자예요.', { notes: '체리, 스파이스', tier: 3, sweet: 1, body: 4 }),
   B('리카솔리', ['ricasoli', 'barone ricasoli'], 'wine', '키안티 클라시코', '이탈리아 · 토스카나', '키안티 와인의 공식을 만든 가문의 와이너리예요.', { notes: '체리, 제비꽃', tier: 2, sweet: 1, body: 3 }),
-  B('루체', ['luce della vite', 'luce'], 'wine', '토스카나 와인', '이탈리아 · 토스카나 몬탈치노', '프레스코발디와 몬다비가 함께 시작한 몬탈치노의 고급 와인이에요.', { notes: '체리, 바닐라', tier: 4, sweet: 2, body: 4 }),
+  B('루체', ['luce della vite', 'luce'], 'wine', '토스카나 와인', '이탈리아 · 토스카나 몬탈치노', '프레스코발디와 몬다비가 함께 시작한 몬탈치노의 고급 와인이에요.', { notes: '체리, 바닐라', tier: 3, sweet: 2, body: 4 }),
   B('마시', ['masi', 'costasera'], 'wine', '아마로네', '이탈리아 · 베네토', '말린 포도로 만드는 아마로네로 유명한 와이너리예요.', { notes: '건포도, 체리, 초콜릿', flagship: '코스타세라', tier: 3, sweet: 2, body: 5 }),
   B('알레그리니', ['allegrini'], 'wine', '발폴리첼라 · 아마로네', '이탈리아 · 베네토', '발폴리첼라의 대표 가족 와이너리예요.', { notes: '체리, 말린 과일', tier: 3, sweet: 2, body: 4 }),
   B('톰마시', ['tommasi'], 'wine', '발폴리첼라 · 아마로네', '이탈리아 · 베네토', '아마로네·리파소로 알려진 베로나의 가족 와이너리예요.', { notes: '체리, 말린 과일', tier: 2, sweet: 2, body: 4 }),
@@ -706,7 +707,7 @@ const BASE = [
   B('마르케스 데 무리에타', ['marques de murrieta'], 'wine', '리오하', '스페인 · 리오하', '리오하의 오래된 명문 와이너리예요.', { notes: '체리, 오크, 가죽', tier: 3, sweet: 1, body: 4 }),
   B('알바로 팔라시오스', ['alvaro palacios'], 'wine', '프리오랏', '스페인 · 프리오랏', '프리오랏을 세계에 알린 생산자예요. 레르미타가 최고급 와인이에요.', { notes: '블랙베리, 미네랄', tier: 3, sweet: 1, body: 5 }),
   B('하우메 세라', ['jaume serra', 'cristalino'], 'wine', '카바 (스페인 스파클링)', '스페인 · 페네데스', '가성비 좋은 카바예요.', { notes: '사과, 레몬', tier: 1, sweet: 2, body: 2 }),
-  B('티오 페페', ['tio pepe', 'gonzalez byass'], 'wine', '셰리 (피노)', '스페인 · 헤레스', '대표적인 드라이 셰리(피노)예요. 차갑게 마셔요.', { notes: '아몬드, 짭짤함', tier: 1, sweet: 1, body: 2 }),
+  B('티오 페페', ['tio pepe', 'gonzalez byass'], 'wine', '셰리 (피노)', '스페인 · 헤레스', '대표적인 드라이 셰리(피노)예요. 차갑게 마셔요.', { notes: '아몬드, 짭짤함', tier: 2, sweet: 1, body: 2 }),
   B('루스타우', ['lustau', 'emilio lustau'], 'wine', '셰리', '스페인 · 헤레스', '여러 스타일의 셰리를 만드는 헤레스의 하우스예요.', { notes: '견과, 건포도', tier: 2, sweet: 3, body: 3 }),
   B('마테우스', ['mateus', 'mateus rose'], 'wine', '포르투갈 로제', '포르투갈', '납작한 병의 가볍고 달콤한 로제예요.', { notes: '딸기, 단맛', tier: 1, sweet: 3, body: 1 }),
   B('다우스', ["dow's", 'dows port'], 'wine', '포트 와인', '포르투갈 · 도루', '드라이한 편의 포트로 알려진 하우스예요.', { notes: '블랙베리, 초콜릿', tier: 2, sweet: 4, body: 4 }),
@@ -828,11 +829,11 @@ const BASE = [
 
   // ---------- 중국 술 더 ----------
   B('노주노교', ['luzhou laojiao', '泸州老窖', '국교1573', 'guojiao 1573'], 'baijiu', '농향형 백주', '중국 · 쓰촨', '농향형 백주의 원조로 꼽히는 양조장. 국교 1573이 고급 제품이에요.', { notes: '파인애플, 곡물', tier: 3, sweet: 3, body: 4 }),
-  B('양하대곡', ['yanghe', '洋河'], 'baijiu', '면유형 백주', '중국 · 장쑤', '부드러운 맛의 백주. 파란 병의 몽지람이 유명해요.', { notes: '부드러움, 과일', tier: 2, sweet: 3, body: 3 }),
-  B('분주', ['fenjiu', '汾酒'], 'baijiu', '청향형 백주', '중국 · 산시', '깔끔한 청향형 백주의 대표예요.', { notes: '꽃, 깔끔함', tier: 2, sweet: 2, body: 3 }),
+  B('양하대곡', ['yanghe', '洋河'], 'baijiu', '면유형 백주', '중국 · 장쑤', '부드러운 맛의 백주. 파란 병의 몽지람이 유명해요.', { notes: '부드러움, 과일', tier: 1, sweet: 3, body: 3 }),
+  B('분주', ['fenjiu', '汾酒'], 'baijiu', '청향형 백주', '중국 · 산시', '깔끔한 청향형 백주의 대표예요.', { notes: '꽃, 깔끔함', tier: 1, sweet: 2, body: 3 }),
   B('검남춘', ['jiannanchun', '剑南春'], 'baijiu', '농향형 백주', '중국 · 쓰촨', '쓰촨의 오래된 농향형 백주예요.', { notes: '과일, 곡물', tier: 3, sweet: 3, body: 4 }),
   B('강소백', ['jiangxiaobai', '江小白'], 'baijiu', '경량 백주', '중국 · 충칭', '젊은 층을 겨냥한 가볍고 도수 낮은 백주예요.', { notes: '깔끔함', tier: 1, sweet: 2, body: 2 }),
-  B('죽엽청주', ['zhuyeqing', '竹叶青'], 'baijiu', '약재 백주', '중국 · 산시', '분주에 대나무 잎과 약재를 넣은 술이에요.', { notes: '허브, 단맛', tier: 2, sweet: 3, body: 3 }),
+  B('죽엽청주', ['zhuyeqing', '竹叶青'], 'baijiu', '약재 백주', '중국 · 산시', '분주에 대나무 잎과 약재를 넣은 술이에요.', { notes: '허브, 단맛', tier: 1, sweet: 3, body: 3 }),
 
   // ---------- 캔 하이볼·과일 RTD ----------
   B('테라&참이슬', ['tera & chamisul', '테라&참이슬', '테라 참이슬', '쏘맥 캔', '소맥 캔'], 'cocktail', '소맥 캔 (한정판)', '한국', '하이트진로가 테라와 참이슬을 섞어 캔에 담은 소맥. 6도, 485ml. 2026년 11월 17일부터 마트·편의점에서 시즌 한정으로 팔아요.', { notes: '맥주의 청량함, 깔끔한 끝맛', tier: 1, sweet: 1, body: 2 }),
@@ -843,13 +844,29 @@ const BASE = [
   B('카쿠 하이볼', ['kaku highball', '角ハイボール'], 'cocktail', '하이볼 RTD', '일본', '산토리 가쿠빈 위스키로 만든 캔 하이볼이에요.', { notes: '위스키, 레몬, 탄산', tier: 1, sweet: 2, body: 1 }),
 ];
 
+const PRODUCT_BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
+
+/** 확인한 판매가: 앱 제품 목록에 있는 대표 제품의 값(제품 값을 고치면 같이 바뀜) → brand-prices.js 에 적어 둔 값 → 없음 */
+function shopPrice(ko) {
+  const [id, label] = [BRAND_PRODUCTS[ko]].flat();
+  const p = PRODUCT_BY_ID.get(id);
+  if (p?.price && p.checked) {
+    const [year, month] = p.checked.split('-');
+    // '발베니 12년 더블우드' → '12년 더블우드', '윈저 12년 (450ml)' → '12년 450ml', 이름뿐이면 용량
+    const rest = (p.name.startsWith(ko) ? p.name.slice(ko.length) : p.name).replace(/^ *\((.*)\)$|\((\d[^)]*(?:ml|L)[^)]*)\)$/, '$1$2').trim();
+    return { range: p.price, of: label || rest || (p.ml ? `${p.ml}ml` : ''), kind: '', when: `${year}년 ${Number(month)}월` };
+  }
+  const paid = BRAND_PRICES[ko];
+  return paid && { range: [paid[0], paid[1]], of: paid[2], kind: paid[3] || '', ...(paid[4] && { place: paid[4] }), when: paid[5] || (paid[4] === '캐나다' ? CANADA_CHECKED : PRICES_CHECKED) };
+}
+
 // brands-more.js 의 브랜드와, brand-lines.js 의 다른 표기(also)·제품 줄(lines), brand-prices.js 의 실제 판매가(shop)를 합친 사전
 export const BRANDS = [...BASE, ...MORE_BRANDS, ...WORLD_BRANDS].map((b) => {
   const extra = BRAND_LINES[b.ko];
-  const paid = BRAND_PRICES[b.ko];
+  const shop = shopPrice(b.ko);
   return {
     ...b,
     ...(extra && { also: [...(b.also || []), ...extra.also], lines: extra.lines }),
-    ...(paid && { shop: { range: [paid[0], paid[1]], of: paid[2], kind: paid[3] || '', when: PRICES_CHECKED } }),
+    ...(shop && { shop }),
   };
 });
