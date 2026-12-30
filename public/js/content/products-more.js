@@ -4,6 +4,7 @@
 //   (없음)  날짜가 적힌 기사·가격 정리·판매 페이지
 //   'cvs'   편의점 정가 (한 곳의 값이라 최저 = 최고). 대형마트·묶음 행사는 더 쌀 수 있어요.
 //   'list'  가격비교에 올라온 값. 언제 값인지는 분명하지 않아요.
+//   'low'   최저 판매가만 확인. 위쪽 값은 어림이에요.
 // at  : 실제로 파는 걸 확인한 곳 ('cvs' 편의점 · 'costco' · 'traders' · 'mart')
 // 값을 하나만 확인한 제품은 [값, 값] 으로 적어요. ("싼 편" 판정 없이 확인한 값만 보여 줌)
 const P = (id, name, en, cat, sub, country, abv, ml, price, sweet, body, tags, notes, serve, extra = {}) => ({
@@ -16,6 +17,7 @@ const P = (id, name, en, cat, sub, country, abv, ml, price, sweet, body, tags, n
 });
 const CVS = { src: 'cvs', at: ['cvs'] };
 const LIST = { src: 'list' };
+const LOW = { src: 'low' };
 const costco = (note) => ({ at: ['costco'], where: ['warehouse'], buyNote: note });
 const SCOT = '스코틀랜드';
 const SPEY = '싱글 몰트 · 스페이사이드';
@@ -25,28 +27,28 @@ const NEAT = '스트레이트, 온더록';
 
 export const MORE_PRODUCTS = [
   // ---------- 싱글 몰트 스카치 ----------
-  P('glenlivet-founders', '더 글렌리벳 파운더스 리저브', "The Glenlivet Founder's Reserve", 'whisky', SPEY, SCOT, 40, 700, [54000, 75000], 4, 2, 'beginner value highball', '오렌지·배·토피처럼 달콤하고 부드러운 입문용. 12년보다 가볍고 값도 조금 싸요.', '스트레이트, 하이볼'),
-  P('glenlivet-15', '더 글렌리벳 15년 프렌치 오크', 'The Glenlivet 15 French Oak Reserve', 'whisky', SPEY, SCOT, 40, 700, [69000, 118000], 4, 3, 'gift sip', '프랑스 오크 통으로 마무리해 버터·아몬드·잘 익은 과일 향이 진해요.', NEAT),
-  P('glenlivet-18', '더 글렌리벳 18년', 'The Glenlivet 18', 'whisky', SPEY, SCOT, null, 700, [154000, 195000], 4, 3, 'gift sip', '말린 과일·오렌지·은은한 스파이스. 18년 위스키 중에서는 값이 순한 편이에요.', NEAT),
+  P('glenlivet-founders', '더 글렌리벳 파운더스 리저브', "The Glenlivet Founder's Reserve", 'whisky', SPEY, SCOT, 40, 700, [54800, 75000], 4, 2, 'beginner value highball', '오렌지·배·토피처럼 달콤하고 부드러운 입문용. 12년보다 가볍고 값도 조금 싸요.', '스트레이트, 하이볼', LOW),
+  P('glenlivet-15', '더 글렌리벳 15년 프렌치 오크', 'The Glenlivet 15 French Oak Reserve', 'whisky', SPEY, SCOT, 40, 700, [69000, 117800], 4, 3, 'gift sip', '프랑스 오크 통으로 마무리해 버터·아몬드·잘 익은 과일 향이 진해요.', NEAT),
+  P('glenlivet-18', '더 글렌리벳 18년', 'The Glenlivet 18', 'whisky', SPEY, SCOT, null, 700, [154000, 189000], 4, 3, 'gift sip', '말린 과일·오렌지·은은한 스파이스. 18년 위스키 중에서는 값이 순한 편이에요.', NEAT),
   P('balvenie-16', '발베니 16년 프렌치 오크', 'The Balvenie 16 French Oak', 'whisky', SPEY, SCOT, 47.6, 700, [220000, 299000], 4, 3, 'gift sip', '프랑스 식전주(피노 데 샤랑트) 통으로 마무리해 꽃·포도·생강 향이 나요.', NEAT),
-  P('balvenie-21', '발베니 21년 포트우드', 'The Balvenie 21 PortWood', 'whisky', SPEY, SCOT, 40, 700, [410000, 480000], 4, 4, 'gift sip', '포트 와인 통으로 마무리한 고급 선물용. 말린 과일·꿀·견과 향이 길게 남아요.', NEAT),
-  P('macallan-15', '맥캘란 15년 더블 캐스크', 'The Macallan 15 Double Cask', 'whisky', SPEY, SCOT, 43, 700, [198000, 280000], 4, 4, 'gift sip', '꿀·바닐라에 말린 과일을 더한 맛. 12년과 18년 사이의 선물용이에요.', NEAT),
-  P('macallan-18-dc', '맥캘란 18년 더블 캐스크', 'The Macallan 18 Double Cask', 'whisky', SPEY, SCOT, 43, 700, [399000, 550000], 4, 4, 'gift sip', '셰리 오크보다 밝고 달콤한 18년. 꿀·오렌지·생강 향.', NEAT),
-  P('glendronach-15', '글렌드로낙 15년 리바이벌', 'The GlenDronach 15 Revival', 'whisky', HIGH, SCOT, 46, 700, [143000, 175000], 4, 4, 'sip gift', '셰리 통에서만 숙성해 초콜릿·건포도·무화과 맛이 진한 인기 제품.', NEAT),
-  P('glendronach-18', '글렌드로낙 18년 앨러다이스', 'The GlenDronach 18 Allardice', 'whisky', HIGH, SCOT, 46, 700, [314000, 390000], 4, 5, 'sip gift', '올로로소 셰리 통에서만 숙성한 묵직한 단맛. 다크 초콜릿·절인 과일.', NEAT),
+  P('balvenie-21', '발베니 21년 포트우드', 'The Balvenie 21 PortWood', 'whisky', SPEY, SCOT, 40, 700, [412900, 449000], 4, 4, 'gift sip', '포트 와인 통으로 마무리한 고급 선물용. 말린 과일·꿀·견과 향이 길게 남아요.', NEAT),
+  P('macallan-15', '맥캘란 15년 더블 캐스크', 'The Macallan 15 Double Cask', 'whisky', SPEY, SCOT, 43, 700, [198000, 280000], 4, 4, 'gift sip', '꿀·바닐라에 말린 과일을 더한 맛. 12년과 18년 사이의 선물용이에요.', NEAT, LOW),
+  P('macallan-18-dc', '맥캘란 18년 더블 캐스크', 'The Macallan 18 Double Cask', 'whisky', SPEY, SCOT, 43, 700, [399000, 550000], 4, 4, 'gift sip', '셰리 오크보다 밝고 달콤한 18년. 꿀·오렌지·생강 향.', NEAT, LOW),
+  P('glendronach-15', '글렌드로낙 15년 리바이벌', 'The GlenDronach 15 Revival', 'whisky', HIGH, SCOT, 46, 700, [143000, 159000], 4, 4, 'sip gift', '셰리 통에서만 숙성해 초콜릿·건포도·무화과 맛이 진한 인기 제품.', NEAT),
+  P('glendronach-18', '글렌드로낙 18년 앨러다이스', 'The GlenDronach 18 Allardice', 'whisky', HIGH, SCOT, 46, 700, [314000, 390000], 4, 5, 'sip gift', '올로로소 셰리 통에서만 숙성한 묵직한 단맛. 다크 초콜릿·절인 과일.', NEAT, LOW),
   P('aberlour-14', '아벨라워 14년 더블 캐스크', 'Aberlour 14 Double Cask Matured', 'whisky', SPEY, SCOT, null, 700, 110000, 4, 3, 'sip gift', '버번 통과 셰리 통을 함께 써서 베리·바닐라가 부드러워요.', NEAT, { buyNote: '2026년 11월 가격비교 최저가예요.' }),
   P('aberlour-16', '아벨라워 16년 더블 캐스크', 'Aberlour 16 Double Cask Matured', 'whisky', SPEY, SCOT, null, 700, [149000, 226000], 4, 4, 'sip gift', '건포도·자두·견과류의 진한 셰리 맛.', NEAT),
   P('aberlour-abunadh', '아벨라워 아부나흐', "Aberlour A'bunadh", 'whisky', SPEY, SCOT, null, 700, [144000, 227000], 4, 5, 'sip', '물을 타지 않은 원액 그대로의 셰리 위스키. 도수가 60도 안팎(배치마다 달라요)이라 물을 몇 방울 타서 마셔요.', '물 몇 방울, 온더록', { aliases: ['아부나흐', '아부나'] }),
-  P('glenfarclas-12', '글렌파클라스 12년', 'Glenfarclas 12', 'whisky', HIGH, SCOT, 43, 700, [70000, 97000], 4, 4, 'sip', '가족이 운영하는 증류소의 셰리 위스키. 말린 과일·견과·은은한 연기.', NEAT, LIST),
+  P('glenfarclas-12', '글렌파클라스 12년', 'Glenfarclas 12', 'whisky', HIGH, SCOT, 43, 700, [78000, 97000], 4, 4, 'sip', '가족이 운영하는 증류소의 셰리 위스키. 말린 과일·견과·은은한 연기.', NEAT, LIST),
   P('glenfarclas-15', '글렌파클라스 15년', 'Glenfarclas 15', 'whisky', HIGH, SCOT, 46, 700, [175900, 179900], 4, 4, 'sip gift', '토피·건포도·오렌지. 셰리 위스키를 좋아하면 자주 추천받는 술이에요.', NEAT, LIST),
   P('glenfarclas-105', '글렌파클라스 105 캐스크 스트렝스 (1L)', 'Glenfarclas 105', 'whisky', HIGH, SCOT, 60, 1000, 174000, 4, 5, 'sip', '60도의 센 셰리 위스키. 물을 조금 타면 과일·초콜릿 향이 살아나요.', '물 조금, 온더록', LIST),
-  P('glenallachie-10-cs', '글렌알라키 10년 캐스크 스트렝스', 'The GlenAllachie 10 Cask Strength', 'whisky', SPEY, SCOT, null, 700, [159900, 195000], 4, 5, 'sip', '물을 타지 않은 원액 그대로라 도수가 높아요(배치마다 달라요). 초콜릿·꿀·향신료가 진해요.', '물 몇 방울, 온더록', { aliases: ['글렌알라키 10년 CS'] }),
-  P('glen-grant-10', '글렌 그란트 10년', 'Glen Grant 10', 'whisky', SPEY, SCOT, null, 700, [69900, 90000], 3, 2, 'beginner highball', '사과·배 같은 산뜻한 과일 향. 가볍고 깔끔해 하이볼도 좋아요.', '스트레이트, 하이볼'),
-  P('singleton-dufftown-12', '싱글톤 더프타운 12년', 'The Singleton of Dufftown 12', 'whisky', SPEY, SCOT, 40, 700, [46900, 85000], 4, 2, 'beginner highball', '견과·꿀·배처럼 순하고 달콤한 입문용 싱글 몰트.', '스트레이트, 하이볼', LIST),
+  P('glenallachie-10-cs', '글렌알라키 10년 캐스크 스트렝스', 'The GlenAllachie 10 Cask Strength', 'whisky', SPEY, SCOT, null, 700, [159900, 195000], 4, 5, 'sip', '물을 타지 않은 원액 그대로라 도수가 높아요(배치마다 달라요). 초콜릿·꿀·향신료가 진해요.', '물 몇 방울, 온더록', { ...LOW, aliases: ['글렌알라키 10년 CS'] }),
+  P('glen-grant-10', '글렌 그란트 10년', 'Glen Grant 10', 'whisky', SPEY, SCOT, null, 700, [69900, 90000], 3, 2, 'beginner highball', '사과·배 같은 산뜻한 과일 향. 가볍고 깔끔해 하이볼도 좋아요.', '스트레이트, 하이볼', LOW),
+  P('singleton-dufftown-12', '싱글톤 더프타운 12년', 'The Singleton of Dufftown 12', 'whisky', SPEY, SCOT, 40, 700, [49000, 85000], 4, 2, 'beginner highball', '견과·꿀·배처럼 순하고 달콤한 입문용 싱글 몰트.', '스트레이트, 하이볼', LIST),
   P('tamnavulin-sherry', '탐나불린 셰리 캐스크', 'Tamnavulin Sherry Cask Edition', 'whisky', SPEY, SCOT, 40, 700, [43800, 73000], 4, 3, 'beginner value', '셰리 통으로 마무리한 가성비 싱글 몰트. 사과·토피·건포도.', '스트레이트, 하이볼', LIST),
   P('talisker-storm', '탈리스커 스톰', 'Talisker Storm', 'whisky', '싱글 몰트 · 아일랜즈', SCOT, 45.8, 700, [85000, 113500], 3, 4, 'smoky highball', '10년보다 연기와 후추 맛을 키운 제품. 달콤함도 조금 더 있어요.', '스트레이트, 하이볼', LIST),
-  P('bowmore-12', '보모어 12년', 'Bowmore 12', 'whisky', ISLAY, SCOT, 40, 700, [69000, 95000], 3, 3, 'smoky beginner', '연기·레몬·꿀이 고르게 어울려 아일라 입문으로 많이 추천돼요.', '스트레이트, 하이볼'),
-  P('bowmore-15', '보모어 15년', 'Bowmore 15', 'whisky', ISLAY, SCOT, 43, 700, [122000, 165000], 4, 4, 'smoky sip gift', '셰리 통으로 마무리해 초콜릿·건포도에 연기가 어우러져요.', NEAT),
+  P('bowmore-12', '보모어 12년', 'Bowmore 12', 'whisky', ISLAY, SCOT, 40, 700, [69000, 95000], 3, 3, 'smoky beginner', '연기·레몬·꿀이 고르게 어울려 아일라 입문으로 많이 추천돼요.', '스트레이트, 하이볼', LOW),
+  P('bowmore-15', '보모어 15년', 'Bowmore 15', 'whisky', ISLAY, SCOT, 43, 700, [122000, 165000], 4, 4, 'smoky sip gift', '셰리 통으로 마무리해 초콜릿·건포도에 연기가 어우러져요.', NEAT, LOW),
   P('ardbeg-wee-beastie', '아드벡 위 비스티 5년', 'Ardbeg Wee Beastie', 'whisky', ISLAY, SCOT, 47.4, 700, [54000, 95000], 2, 4, 'smoky highball', '일부러 어린 원액을 써서 연기 맛이 거칠고 강해요.', '하이볼, 온더록', { ...LIST, aliases: ['위비스티'] }),
   P('ardbeg-an-oa', '아드벡 안 오', 'Ardbeg An Oa', 'whisky', ISLAY, SCOT, 46.6, 700, [104000, 149000], 3, 4, 'smoky sip', '아드벡 중에서 둥글고 달콤한 편. 연기·꿀·바닐라.', NEAT, { ...LIST, aliases: ['아드벡 언 오'] }),
   P('ardbeg-corryvreckan', '아드벡 코리브레칸', 'Ardbeg Corryvreckan', 'whisky', ISLAY, SCOT, 57.1, 700, 159000, 2, 5, 'smoky sip', '프랑스 오크 새 통을 써서 후추·검은 과일·연기가 폭발하는 57도 위스키.', '물 몇 방울', { ...LIST, aliases: ['코리브라칸'] }),
@@ -55,13 +57,13 @@ export const MORE_PRODUCTS = [
   P('bruichladdich-classic', '브룩라디 더 클래식 라디', 'Bruichladdich The Classic Laddie', 'whisky', ISLAY, SCOT, 50, 700, [99000, 148000], 3, 3, 'sip', '하늘색 병으로 유명해요. 연기 없이 꽃·보리·꿀 향이 산뜻한 50도 위스키.', '스트레이트, 하이볼', LIST),
   P('springbank-10', '스프링뱅크 10년', 'Springbank 10', 'whisky', '싱글 몰트 · 캠벨타운', SCOT, 46, 700, [269000, 400000], 3, 4, 'sip gift', '물량이 적어 구하기 어려운 인기 위스키. 배·소금기·은은한 연기가 복잡해요.', NEAT, { ...LIST, buyNote: '정가보다 웃돈이 붙어 팔리는 일이 많아요.' }),
   // ---------- 블렌디드 ----------
-  P('jw-green', '조니워커 그린 라벨 15년', 'Johnnie Walker Green Label 15', 'whisky', '블렌디드 몰트', SCOT, 43, 700, [77900, 115000], 3, 3, 'sip gift smoky', '싱글 몰트끼리만 섞은 15년. 풀 내음·꿀에 은은한 연기.', '스트레이트, 하이볼', { ...LIST, aliases: ['그린라벨'] }),
-  P('chivas-13-sherry', '시바스 리갈 13년 셰리 캐스크', 'Chivas Regal 13 Sherry Cask', 'whisky', '블렌디드 스카치', SCOT, 40, 700, [39500, 60000], 4, 3, 'beginner highball', '셰리 통으로 마무리해 달콤한 건포도 맛이 나는 시바스. 버번 통 버전도 비슷한 값이에요.', '스트레이트, 하이볼', { aliases: ['시바스 13년', '시바스 엑스트라 13'] }),
+  P('jw-green', '조니워커 그린 라벨 15년', 'Johnnie Walker Green Label 15', 'whisky', '블렌디드 몰트', SCOT, 43, 700, [71000, 115000], 3, 3, 'sip gift smoky', '싱글 몰트끼리만 섞은 15년. 풀 내음·꿀에 은은한 연기.', '스트레이트, 하이볼', { ...LIST, aliases: ['그린라벨'] }),
+  P('chivas-13-sherry', '시바스 리갈 13년 셰리 캐스크', 'Chivas Regal 13 Sherry Cask', 'whisky', '블렌디드 스카치', SCOT, 40, 700, [39500, 60000], 4, 3, 'beginner highball', '셰리 통으로 마무리해 달콤한 건포도 맛이 나는 시바스. 버번 통 버전도 비슷한 값이에요.', '스트레이트, 하이볼', { ...LOW, aliases: ['시바스 13년', '시바스 엑스트라 13'] }),
   P('dewars-12', '듀어스 12년', "Dewar's 12", 'whisky', '블렌디드 스카치', SCOT, 40, 700, [37000, 60000], 4, 2, 'beginner value highball', '섞은 뒤 통에서 한 번 더 숙성해 부드럽고 꿀처럼 달콤해요.', '하이볼, 스트레이트', LIST),
   P('naked-malt', '네이키드 몰트', 'Naked Malt', 'whisky', '블렌디드 몰트', SCOT, 40, 700, [42000, 58000], 4, 3, 'beginner highball cocktail', '셰리 통으로 마무리한 몰트 위스키. 토피·건포도의 달콤함.', '하이볼, 온더록', LIST),
   P('black-bottle', '블랙 보틀', 'Black Bottle', 'whisky', '블렌디드 스카치', SCOT, 40, 700, [20000, 45000], 3, 3, 'value highball smoky', '아일라 원액이 들어가 은은한 연기 향이 나는 가성비 블렌디드.', '하이볼', LIST),
-  P('windsor-12', '윈저 12년 (450ml)', 'Windsor 12', 'whisky', '블렌디드 스카치', SCOT, 40, 450, [27000, 38000], 3, 2, 'party', '우리나라에서 오래 사랑받은 부드러운 블렌디드. 450ml 병이 흔해요.', '스트레이트, 온더록'),
-  P('windsor-17', '윈저 17년 (450ml)', 'Windsor 17', 'whisky', '블렌디드 스카치', SCOT, 40, 450, [51000, 65000], 3, 3, 'gift party', '과일·바닐라·꿀이 부드러운 17년. 선물·모임에 많이 써요.', '스트레이트, 온더록'),
+  P('windsor-12', '윈저 12년 (450ml)', 'Windsor 12', 'whisky', '블렌디드 스카치', SCOT, 40, 450, [27000, 38000], 3, 2, 'party', '우리나라에서 오래 사랑받은 부드러운 블렌디드. 450ml 병이 흔해요.', '스트레이트, 온더록', LOW),
+  P('windsor-17', '윈저 17년 (450ml)', 'Windsor 17', 'whisky', '블렌디드 스카치', SCOT, 40, 450, [51000, 57300], 3, 3, 'gift party', '과일·바닐라·꿀이 부드러운 17년. 선물·모임에 많이 써요.', '스트레이트, 온더록'),
   P('goldenblue-sapphirus', '골든블루 사피루스 (330ml)', 'Golden Blue The Sapphirus', 'whisky', '스피릿 드링크 (블렌디드)', `${SCOT} 원액 · 한국 브랜드`, 36.5, 330, 25900, 3, 2, 'party', '36.5도로 낮춘 순한 술. 목넘김이 부드러워 한식 자리에서 많이 마셔요.', '스트레이트, 온더록', { ...LIST, aliases: ['골든블루', '사피루스'] }),
   P('kirkland-scotch-12', '커클랜드 12년 블렌디드 스카치 (1.75L)', 'Kirkland Signature Blended Scotch 12', 'whisky', '블렌디드 스카치', SCOT, 40, 1750, 99000, 3, 3, 'value highball party', '코스트코 자체 상표. 1.75L라 700ml로 치면 4만 원 안팎이에요.', '하이볼, 온더록', costco('코스트코에서만 팔아요. 2026년 12월 9만 9천 원대.')),
   // ---------- 아메리칸 ----------
@@ -75,9 +77,9 @@ export const MORE_PRODUCTS = [
   P('bulleit-bourbon', '불렛 버번', 'Bulleit Bourbon', 'whisky', '버번', '미국 · 켄터키', 45, 700, [39900, 70000], 3, 4, 'highball cocktail', '호밀을 많이 넣어 달콤하면서 매콤해요. 하이볼·칵테일에 두루 좋아요.', '하이볼, 온더록', LIST),
   P('four-roses-small-batch', '포 로지스 스몰 배치', 'Four Roses Small Batch', 'whisky', '버번', '미국 · 켄터키', 45, 700, [48000, 75000], 4, 3, 'beginner sip', '붉은 과일·꿀·장미 향이 화사하고 부드러운 버번.', NEAT, LIST),
   P('four-roses-single-barrel', '포 로지스 싱글 배럴', 'Four Roses Single Barrel', 'whisky', '버번', '미국 · 켄터키', 50, 700, [68000, 110000], 4, 4, 'sip gift', '통 하나씩 골라 담은 50도 버번. 체리·시나몬·바닐라.', NEAT, LIST),
-  P('eagle-rare-10', '이글 레어 10년', 'Eagle Rare 10', 'whisky', '버번', '미국 · 켄터키', 45, 750, [74900, 109000], 4, 4, 'sip gift', '버팔로 트레이스 증류소의 10년 버번. 토피·오렌지·오크가 균형 잡혀 인기가 많아요.', NEAT, LIST),
+  P('eagle-rare-10', '이글 레어 10년', 'Eagle Rare 10', 'whisky', '버번', '미국 · 켄터키', 45, 750, [74900, 94000], 4, 4, 'sip gift', '버팔로 트레이스 증류소의 10년 버번. 토피·오렌지·오크가 균형 잡혀 인기가 많아요.', NEAT, LIST),
   P('makers-46', '메이커스 마크 46', "Maker's Mark 46", 'whisky', '버번', '미국 · 켄터키', 47, 750, [64000, 110000], 4, 4, 'sip gift', '구운 프랑스 오크 조각을 통에 넣어 한 번 더 숙성. 기본보다 바닐라·향신료가 진해요.', NEAT, LIST),
-  P('russells-10', '러셀스 리저브 10년', "Russell's Reserve 10", 'whisky', '버번', '미국 · 켄터키', 45, 750, [65000, 90000], 4, 4, 'sip', '와일드 터키의 고급 라인. 바닐라·토피·향신료가 진하면서 부드러워요.', NEAT, { aliases: ['러셀 리저브 10년', '러셀리저브'] }),
+  P('russells-10', '러셀스 리저브 10년', "Russell's Reserve 10", 'whisky', '버번', '미국 · 켄터키', 45, 750, [69800, 90000], 4, 4, 'sip', '와일드 터키의 고급 라인. 바닐라·토피·향신료가 진하면서 부드러워요.', NEAT, { ...LOW, aliases: ['러셀 리저브 10년', '러셀리저브'] }),
   P('russells-single-barrel', '러셀스 리저브 싱글 배럴', "Russell's Reserve Single Barrel", 'whisky', '버번', '미국 · 켄터키', 55, 750, [112000, 145000], 4, 5, 'sip gift', '통 하나씩 골라 담은 55도 버번. 진하고 달콤한 맛으로 마니아가 많아요.', '온더록, 물 몇 방울', { aliases: ['러셀 리저브 싱글배럴'] }),
   P('wild-turkey-81', '와일드 터키 81', 'Wild Turkey 81', 'whisky', '버번', '미국 · 켄터키', 40.5, 700, [29900, 50000], 4, 3, 'value highball beginner', '101보다 순한 기본 버번. 하이볼·콜라에 잘 맞아요.', '하이볼, 콜라', LIST),
   P('wild-turkey-12', '와일드 터키 12년', 'Wild Turkey 12', 'whisky', '버번', '미국 · 켄터키', 50.5, 700, [99000, 178000], 4, 5, 'sip gift', '12년 넘게 숙성해 오크·체리·캐러멜이 묵직해요.', NEAT, LIST),
@@ -85,22 +87,22 @@ export const MORE_PRODUCTS = [
   P('jameson-black-barrel', '제임슨 블랙 배럴', 'Jameson Black Barrel', 'whisky', '아이리시 블렌디드', '아일랜드', 40, 700, [40000, 70000], 4, 3, 'beginner highball', '두 번 태운 통에서 숙성해 바닐라·견과 맛이 진한 제임슨.', '온더록, 하이볼', LIST),
   P('bushmills-12', '부시밀스 12년', 'Bushmills 12', 'whisky', '아이리시 싱글 몰트', '북아일랜드', 40, 700, [67900, 125000], 4, 3, 'beginner sip', '세 번 증류해 부드럽고, 마르살라 와인 통으로 마무리해 말린 과일 맛이 나요.', NEAT, { ...LIST, aliases: ['부쉬밀 12년'] }),
   P('redbreast-12', '레드브레스트 12년', 'Redbreast 12', 'whisky', '아이리시 싱글 팟 스틸', '아일랜드', 40, 700, [69000, 115000], 4, 4, 'sip gift', '견과·말린 과일이 크림처럼 부드러운 아이리시의 대표작.', NEAT, LIST),
-  P('nikka-from-the-barrel', '닛카 프롬 더 배럴', 'Nikka From The Barrel', 'whisky', '재패니즈 블렌디드', '일본', 51.4, 500, [74900, 100000], 4, 5, 'sip gift highball', '네모난 500ml 병. 51.4도라 진하고, 캐러멜·향신료·과일 맛이 꽉 차요.', '온더록, 하이볼', { aliases: ['프롬더배럴', '니카 프롬 더 배럴'] }),
+  P('nikka-from-the-barrel', '닛카 프롬 더 배럴', 'Nikka From The Barrel', 'whisky', '재패니즈 블렌디드', '일본', 51.4, 500, [74900, 100000], 4, 5, 'sip gift highball', '네모난 500ml 병. 51.4도라 진하고, 캐러멜·향신료·과일 맛이 꽉 차요.', '온더록, 하이볼', { ...LOW, aliases: ['프롬더배럴', '니카 프롬 더 배럴'] }),
   P('yamazaki-dr', '야마자키 디스틸러스 리저브', "Yamazaki Distiller's Reserve", 'whisky', '재패니즈 싱글 몰트', '일본', 43, 700, [250000, 270000], 4, 3, 'gift sip', '나이 표시가 없는 야마자키. 딸기·복숭아 같은 산뜻한 과일 향.', NEAT, { ...LIST, aliases: ['야마자키 DR', '야마자키 NAS'] }),
   P('hakushu-12', '하쿠슈 12년', 'Hakushu 12', 'whisky', '재패니즈 싱글 몰트', '일본', 43, 700, 340000, 3, 3, 'gift sip highball', '숲속 증류소의 싱글 몰트. 허브·풋사과·아주 옅은 연기.', '스트레이트, 하이볼', { ...LIST, buyNote: '가격비교 최저가예요. 물량이 적어 더 비싼 곳이 많아요.' }),
   P('hibiki-21', '히비키 21년', 'Hibiki 21', 'whisky', '재패니즈 블렌디드', '일본', 43, 700, 870000, 4, 4, 'gift sip', '일본 블렌디드의 대표 고급품. 말린 과일·꿀·향나무.', NEAT, { ...LIST, buyNote: '가격비교 최저가예요. 물량이 적어 더 비싼 곳이 많아요.' }),
   P('suntory-old', '산토리 올드', 'Suntory Old', 'whisky', '재패니즈 블렌디드', '일본', 43, 700, [64900, 72000], 4, 3, 'highball sip', '둥근 검은 병의 옛날 산토리 위스키. 건포도·바닐라가 부드러워요.', '물 타서, 하이볼', LIST),
-  P('kavalan-ds1', '카발란 디스틸러리 셀렉트 No.1', 'Kavalan Distillery Select No.1', 'whisky', '싱글 몰트', '대만', 40, 700, [77000, 105000], 4, 3, 'beginner', '카발란 중 가장 부담 없는 값. 바닐라·토피·열대 과일.', '스트레이트, 하이볼'),
+  P('kavalan-ds1', '카발란 디스틸러리 셀렉트 No.1', 'Kavalan Distillery Select No.1', 'whisky', '싱글 몰트', '대만', 40, 700, [77000, 105000], 4, 3, 'beginner', '카발란 중 가장 부담 없는 값. 바닐라·토피·열대 과일.', '스트레이트, 하이볼', LOW),
   P('kavalan-oloroso', '카발란 솔리스트 올로로소 셰리', 'Kavalan Solist Oloroso Sherry', 'whisky', '싱글 몰트', '대만', null, 700, [284900, 355000], 4, 5, 'sip gift', '물을 타지 않은 원액 그대로의 셰리 위스키. 간장·초콜릿·건포도가 아주 진해요(도수는 통마다 달라요).', '물 몇 방울'),
   P('kavalan-vinho', '카발란 솔리스트 비노 바리끄', 'Kavalan Solist Vinho Barrique', 'whisky', '싱글 몰트', '대만', null, 700, 355000, 4, 5, 'sip gift', '와인 통을 깎고 태워 다시 숙성한 카발란의 대표작. 잘 익은 과일·초콜릿(도수는 통마다 달라요).', '물 몇 방울', { aliases: ['비노바리끄', '비노 바리크'] }),
   // ---------- 진·데킬라·리큐르 ----------
   P('monkey-47', '몽키 47', 'Monkey 47', 'gin', '드라이 진', '독일', 47, 500, [49900, 76700], 2, 4, 'cocktail gift', '47가지 식물 재료를 넣은 독일 진. 향이 복잡하고 화려해요.', '진토닉', LIST),
   P('suntory-sui', '산토리 스이', 'Suntory Sui', 'gin', '재패니즈 진', '일본', 40, 700, [29900, 43000], 2, 2, 'highball cocktail food', '유자·녹차·생강을 넣어 산뜻해요. 탄산수만 타서 밥과 함께 마시기 좋아요.', '소다', { ...LIST, aliases: ['산토리 수이', '수이 진'] }),
   P('tequila-1800-silver', '1800 실버', '1800 Silver', 'tequila', '데킬라 블랑코', '멕시코', null, 750, [55000, 79000], 2, 3, 'cocktail party', '100% 아가베. 후추·감귤 향이 깔끔해 마가리타에 좋아요.', '샷, 마가리타', { ...LIST, aliases: ['1800 데킬라 실버'] }),
-  P('tequila-1800-reposado', '1800 레포사도', '1800 Reposado', 'tequila', '데킬라 레포사도', '멕시코', null, 750, [59000, 90000], 3, 3, 'sip cocktail', '오크 통에서 쉬게 해 바닐라·버터처럼 부드러운 데킬라.', '스트레이트, 온더록', { ...LIST, aliases: ['1800 데킬라 레포사도'] }),
+  P('tequila-1800-reposado', '1800 레포사도', '1800 Reposado', 'tequila', '데킬라 레포사도', '멕시코', null, 750, [59000, 74000], 3, 3, 'sip cocktail', '오크 통에서 쉬게 해 바닐라·버터처럼 부드러운 데킬라.', '스트레이트, 온더록', { ...LIST, aliases: ['1800 데킬라 레포사도'] }),
   P('malibu', '말리부', 'Malibu', 'liqueur', '코코넛 리큐르', '바베이도스', 21, 700, [21000, 31000], 5, 1, 'cocktail beginner party', '코코넛 향의 달콤한 술. 파인애플 주스나 우유만 타도 칵테일이 돼요.', '파인애플 주스, 콜라, 우유'),
   P('midori', '미도리', 'Midori', 'liqueur', '멜론 리큐르', '일본', 20, 700, 41900, 5, 1, 'cocktail', '초록색 멜론 리큐르. 준벅·미도리 사워에 들어가요.', '준벅, 미도리 사워'),
-  P('peachtree', '피치트리 (드 카이퍼)', 'De Kuyper Peachtree', 'liqueur', '복숭아 리큐르', '네덜란드', 20, 700, [28700, 41900], 5, 1, 'cocktail beginner party', '복숭아 맛의 달콤한 리큐르. 아이스티나 오렌지 주스에 타면 맛있어요.', '아이스티, 오렌지 주스(퍼지 네이블)', { ...LIST, buyNote: '잔이 든 패키지 가격이에요. 병만 사면 더 쌀 수 있어요.' }),
+  P('peachtree', '피치트리 (드 카이퍼)', 'De Kuyper Peachtree', 'liqueur', '복숭아 리큐르', '네덜란드', 20, 700, 28700, 5, 1, 'cocktail beginner party', '복숭아 맛의 달콤한 리큐르. 아이스티나 오렌지 주스에 타면 맛있어요.', '아이스티, 오렌지 주스(퍼지 네이블)', { ...LIST, buyNote: '잔이 든 패키지 가격이에요. 병만 사면 더 쌀 수 있어요.' }),
   P('cointreau', '쿠앵트로', 'Cointreau', 'liqueur', '오렌지 리큐르', '프랑스', 40, null, 29900, 4, 3, 'cocktail', '마가리타·코스모폴리탄에 꼭 들어가는 오렌지 리큐르.', '마가리타, 코스모폴리탄', { ...LIST, aliases: ['꼬엥트로', '코앵트로', '코인트로', '꼬앵트로'] }),
   P('grand-marnier', '그랑 마르니에', 'Grand Marnier Cordon Rouge', 'liqueur', '오렌지 리큐르 (코냑)', '프랑스', 40, 700, [38000, 69000], 4, 4, 'cocktail dessert sip', '코냑에 오렌지를 더한 고급 리큐르. 디저트와 그냥 마셔도 좋아요.', '온더록, 사이드카', { ...LIST, aliases: ['그랑마니에르', '그랑 마니에르', '그랑마르니에'] }),
 
@@ -118,7 +120,7 @@ export const MORE_PRODUCTS = [
   P('fritz-haag-riesling', '프리츠 하그 리슬링', 'Fritz Haag Riesling', 'wine', '화이트 · 리슬링', '독일 · 모젤', null, 750, 29990, 3, 2, 'food beginner', '모젤의 이름난 양조장이 만든 리슬링. 사과·복숭아에 새콤함이 살아 있어요.', '8~10℃', { pair: '초밥, 매콤한 음식', at: ['costco'], buyNote: '코스트코 29,990원 (2026년 11월).' }),
   P('perrier-jouet-grand-brut', '페리에 주에 그랑 브뤼', 'Perrier-Jouët Grand Brut', 'wine', '샴페인', '프랑스 · 샹파뉴', null, 750, 79990, 1, 3, 'gift party sparkling', '꽃 그림 병으로 유명한 샴페인. 배·흰 꽃 향이 우아해요.', '8~10℃', { pair: '회, 굴, 치즈', at: ['costco'], buyNote: '코스트코 79,990원 (2026년 11월). 다른 곳은 더 비쌀 수 있어요.' }),
   P('bread-butter', '브레드 앤 버터 (피노 누아·카베르네)', 'Bread & Butter', 'wine', '레드 · 피노 누아·카베르네', '미국 · 캘리포니아', null, 750, [29900, 37000], 3, 3, 'beginner food', '이름처럼 버터·바닐라가 부드러운 캘리포니아 와인. 화이트(샤르도네)도 인기예요.', '16℃ 안팎', { pair: '스테이크, 파스타, 치즈', aliases: ['브레드앤버터'] }),
-  P('textbook-napa-cs', '텍스트북 나파 카베르네 소비뇽', 'Textbook Napa Cabernet Sauvignon', 'wine', '레드 · 카베르네 소비뇽', '미국 · 나파 밸리', null, 750, [58000, 75000], 2, 4, 'gift food', '나파 카베르네를 비교적 부담 없는 값에. 검은 과일·바닐라·초콜릿.', '16~18℃', { pair: '스테이크, 소갈비' }),
+  P('textbook-napa-cs', '텍스트북 나파 카베르네 소비뇽', 'Textbook Napa Cabernet Sauvignon', 'wine', '레드 · 카베르네 소비뇽', '미국 · 나파 밸리', null, 750, [58300, 66000], 2, 4, 'gift food', '나파 카베르네를 비교적 부담 없는 값에. 검은 과일·바닐라·초콜릿.', '16~18℃', { pair: '스테이크, 소갈비' }),
   P('decoy-cs', '디코이 카베르네 소비뇽', 'Decoy Cabernet Sauvignon', 'wine', '레드 · 카베르네 소비뇽', '미국 · 캘리포니아', null, 750, [38000, 66000], 2, 4, 'gift food', '덕혼이 만드는 부담 없는 라인. 오리 그림 라벨로 유명하고 과일 맛이 부드러워요.', '16~18℃', { ...LIST, pair: '스테이크, 버거', aliases: ['덕혼 디코이'] }),
   P('the-prisoner', '더 프리즈너 레드 블렌드', 'The Prisoner Red Blend', 'wine', '레드 · 진판델 블렌드', '미국 · 캘리포니아', null, 750, [79800, 126000], 3, 5, 'gift sip', '죄수 그림 라벨의 진한 레드. 초콜릿·잼 같은 농축된 맛.', '16~18℃', { ...LIST, pair: '스테이크, 바비큐', aliases: ['프리즈너'] }),
   P('orin-swift-8years', '오린 스위프트 8 이어즈 인 더 데저트', 'Orin Swift 8 Years in the Desert', 'wine', '레드 · 진판델 블렌드', '미국 · 캘리포니아', null, 750, [69000, 98800], 3, 5, 'gift sip', '더 프리즈너를 만든 사람이 다시 만든 진판델 블렌드. 베리 잼·향신료가 진해요.', '16~18℃', { pair: '스테이크, 바비큐', aliases: ['8 이얼스', '8이얼스', '8 years in the desert'], at: ['traders'], buyNote: '트레이더스 98,800원, 행사 때 69,160원 (2026년 11월).' }),
@@ -131,7 +133,7 @@ export const MORE_PRODUCTS = [
   // ---------- 사케 ----------
   P('ganbare-otosan', '간바레 오토상 (900ml 팩)', 'Ganbare Otosan', 'sake', '팩 사케', '일본 · 니가타', 14.5, 900, [15400, 18900], 2, 2, 'value food', '"아빠 힘내세요"라는 뜻의 종이팩 사케. 깔끔해서 데워도 차게도 좋아요.', '차갑게, 따뜻하게(40~50℃)', { ...LIST, pair: '어묵탕, 회, 전골', aliases: ['간바레 오또상', '간바레오또상', '간바레'] }),
   P('hakutsuru-maru', '하쿠츠루 마루 (900ml 팩)', 'Hakutsuru Maru', 'sake', '팩 사케', '일본 · 고베', 13.5, 900, [16000, 24000], 3, 2, 'value food', '일본에서 가장 흔히 보는 종이팩 사케. 순하고 부드러워 데워 마시기 좋아요.', '차갑게, 따뜻하게(40~50℃)', { ...LIST, pair: '어묵탕, 전골, 생선구이', aliases: ['백학 마루', '하쿠쯔루 마루'] }),
-  P('gekkeikan-junmai', '월계관 준마이 (750ml)', 'Gekkeikan Junmai', 'sake', '준마이', '일본 · 교토', null, 750, [17900, 18500], 2, 2, 'value food', '쌀과 물로만 빚은 부담 없는 사케. 감칠맛이 있어 식사와 잘 어울려요.', '차갑게, 따뜻하게', { ...LIST, pair: '회, 초밥, 어묵탕', aliases: ['월계관', '겟케이칸 준마이'] }),
+  P('gekkeikan-junmai', '월계관 준마이 (750ml)', 'Gekkeikan Junmai', 'sake', '준마이', '일본 · 교토', null, 750, 18000, 2, 2, 'value food', '쌀과 물로만 빚은 부담 없는 사케. 감칠맛이 있어 식사와 잘 어울려요.', '차갑게, 따뜻하게', { ...LIST, pair: '회, 초밥, 어묵탕', aliases: ['월계관', '겟케이칸 준마이'] }),
   P('gekkeikan-cup', '월계관 더 컵 (210ml)', 'Gekkeikan The Cup', 'sake', '컵 사케', '일본 · 교토', 14, 210, 5350, 3, 2, 'food', '뚜껑만 따서 마시는 한 잔짜리 사케. 잔째로 중탕해도 돼요.', '차갑게, 데워서', { ...CVS, pair: '어묵, 컵라면, 육포', aliases: ['월계관 더컵', '한잔 사케', '원컵'] }),
 
   // ---------- 맥주 (편의점 정가) ----------

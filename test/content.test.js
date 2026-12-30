@@ -46,7 +46,7 @@ test('제품: 종류·가격·맛 값이 올바름', () => {
     assert.ok(p.price[1] / p.price[0] <= 3, `${p.id} 가격 범위가 너무 넓어요`);
     assert.ok(p.sweet >= 1 && p.sweet <= 5 && p.body >= 1 && p.body <= 5, `${p.id} 맛 값`);
     assert.ok(p.abv === null || (p.abv >= 0 && p.abv < 70), `${p.id} abv`); // 0 = 무알코올
-    if (p.src) assert.ok(['cvs', 'list'].includes(p.src), `${p.id} src`);
+    if (p.src) assert.ok(['cvs', 'list', 'low'].includes(p.src), `${p.id} src`);
     for (const a of p.at || []) assert.ok(['cvs', 'costco', 'traders', 'mart'].includes(a), `${p.id} at ${a}`);
     for (const t of p.tags || []) assert.ok(TAG_LABELS[t], `${p.id} tag ${t}`);
     for (const ch of p.where || []) assert.ok(CHANNELS[ch], `${p.id} where ${ch}`);

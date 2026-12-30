@@ -101,6 +101,7 @@ export function checkedText(product) {
   if (product.kca) return `한국소비자원 참가격 ${when} 조사 기준`;
   if (product.src === 'cvs') return `${when} 편의점 정가`;
   if (product.src === 'list') return `${when}에 본 가격비교 값 · 언제 가격인지는 분명하지 않아요`;
+  if (product.src === 'low') return `${when}에 본 최저 판매가 기준 · 위쪽 값은 어림`;
   return `${when}에 공개된 판매가로 확인`;
 }
 
