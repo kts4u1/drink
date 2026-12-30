@@ -27,7 +27,15 @@ export const BUDGETS = [
 export function priceProducts(products, groupId) {
   const group = PRICE_GROUPS.find((g) => g.id === groupId);
   const cats = new Set(group ? group.cats : PRICE_GROUPS.flatMap((g) => g.cats));
-  return products.filter((p) => cats.has(p.cat) && !p.kca && p.price?.[0] > 0);
+  // 값을 하나만 확인했거나 범위가 아주 좁은 제품은 싼 편·비싼 편을 나눌 수 없어서 빼요
+  return products.filter((p) => cats.has(p.cat) && !p.kca && p.price?.[0] > 0 && p.price[1] >= p.price[0] * 1.1);
+}
+
+/** 최저가 탭 목록: 비교하는 제품 + 값을 하나만 확인한 제품(코스트코 위스키 등). 편의점 정가뿐인 술은 검색할 때만 */
+export function listProducts(products, groupId) {
+  const group = PRICE_GROUPS.find((g) => g.id === groupId);
+  const cats = new Set(group ? group.cats : PRICE_GROUPS.flatMap((g) => g.cats));
+  return products.filter((p) => cats.has(p.cat) && !p.kca && p.price?.[0] > 0 && p.src !== 'cvs');
 }
 
 export const inBudget = (product, budgetId) => {
@@ -90,7 +98,10 @@ export function checkedText(product) {
   const m = /^(\d{4})-(\d{2})$/.exec(product.checked || '');
   if (!m) return '확인할 판매가를 못 찾아 짐작한 값';
   const when = `${m[1]}년 ${Number(m[2])}월`;
-  return product.kca ? `한국소비자원 참가격 ${when} 조사 기준` : `${when}에 공개된 판매가로 확인`;
+  if (product.kca) return `한국소비자원 참가격 ${when} 조사 기준`;
+  if (product.src === 'cvs') return `${when} 편의점 정가`;
+  if (product.src === 'list') return `${when}에 본 가격비교 값 · 언제 가격인지는 분명하지 않아요`;
+  return `${when}에 공개된 판매가로 확인`;
 }
 
 /** 목록 정렬: pop(추천순 = 목록 순서) | low(낮은 가격순) | high(높은 가격순) */

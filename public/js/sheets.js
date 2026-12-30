@@ -8,7 +8,7 @@ import { DUTY_FREE_CATS, VERDICT_LABEL, bottleSizes, channelPrices, checkPrice, 
 import { areaPrefix, mapSearchLinks, placeLinks, placeName } from './place.js';
 import { channelCard } from './render.js';
 import { state } from './state.js';
-import { CATEGORY_COLORS, ICON, escapeHtml, fmtDay, fmtPriceRange, fmtWon, fmtWonShort, safeUrl, toast } from './util.js';
+import { CATEGORY_COLORS, ICON, escapeHtml, fmtDay, fmtPriceRange, fmtWon, fmtAbv, fmtWonRange, fmtWonShort, safeUrl, toast } from './util.js';
 
 const dialog = () => document.getElementById('sheet');
 const body = () => document.getElementById('sheetBody');
@@ -115,7 +115,15 @@ export function productBuyChannels(product) {
 export const canComparePrice = (product) => priceProducts([product]).length > 0;
 
 /** 공유할 때 같이 보내는 글: "발베니 12년 더블우드 · 9.5만~13.5만원 (10.5만원 이하면 싼 편)" */
-const shareText = (p) => `${p.name} · ${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원${canComparePrice(p) ? ` (${fmtWonShort(goodPrice(p))}원 이하면 싼 편)` : ''}`;
+const shareText = (p) => `${p.name} · ${fmtWonRange(p.price)}${canComparePrice(p) ? ` (${fmtWonShort(goodPrice(p))}원 이하면 싼 편)` : ''}`;
+
+/** 참고 가격을 어떻게 읽어야 하는지 */
+function priceBasis(p) {
+  const checked = escapeHtml(checkedText(p));
+  if (p.src === 'cvs') return `가격은 ${checked}예요. 대형마트나 묶음 행사 때는 더 쌀 수 있어요.`;
+  if (p.price[0] === p.price[1]) return `판매가를 하나만 확인해서 범위 대신 그 값을 적었어요 (${checked}). 매장·행사마다 달라요.`;
+  return `참고 가격은 국내 마트·전문점 기준의 대략적인 범위예요 (${checked}). 매장·행사·시기마다 크게 달라요.`;
+}
 
 /** focus: 'price' 면 가격 비교를 맨 위에 (최저가 탭에서 열 때) */
 export async function openProduct(product, { focus = '' } = {}) {
@@ -139,7 +147,7 @@ export async function openProduct(product, { focus = '' } = {}) {
         <button type="button" class="fav-btn share-btn" data-share data-title="${escapeHtml(product.name)}" data-text="${escapeHtml(shareText(product))}" data-hash="#${comparable ? 'prices' : 'find'}/${escapeHtml(product.id)}">공유</button>
       </div>
       <div class="stat-row">
-        <div><small>도수</small><b>${product.abv != null ? `${product.abv}도` : '라벨 확인'}</b></div>
+        <div><small>도수</small><b>${fmtAbv(product.abv) || '라벨 확인'}</b></div>
         <div><small>용량</small><b>${product.ml ? `${product.ml}ml` : '-'}</b></div>
         <div><small>참고 가격</small><b>${escapeHtml(fmtPriceRange(product.price).replace('약 ', ''))}</b></div>
       </div>
@@ -173,7 +181,7 @@ export async function openProduct(product, { focus = '' } = {}) {
           <a id="sheetKakaoSearch" href="${mapSearchLinks(shopWord).kakao}" target="_blank" rel="noopener">${ICON.map}근처 ${escapeHtml(shopWord)} (카카오맵)</a>
           <a id="sheetNaverSearch" href="${mapSearchLinks(shopWord).naver}" target="_blank" rel="noopener">${ICON.map}근처 ${escapeHtml(shopWord)} (네이버지도)</a>
         </div>
-        <p class="note">참고 가격은 국내 마트·전문점 기준의 대략적인 범위예요 (${escapeHtml(checkedText(product))}). 매장·행사·시기마다 크게 달라요. 재고는 매장에 전화로 확인하세요.</p>
+        <p class="note">${priceBasis(product)} 재고는 매장에 전화로 확인하세요.</p>
       </div>
     </div>`;
   const t = openSheet(html, color);

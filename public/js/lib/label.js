@@ -287,7 +287,9 @@ export function matchBrands(rawText, brands, votes = null) {
     let matched = '';
     // "더 글렌리벳"처럼 앞에 '더'가 붙은 한글 이름은 '더' 없이도 (사람들은 "글렌리벳"이라고 많이 씀)
     const kos = brand.ko.startsWith('더 ') ? [brand.ko, brand.ko.slice(2)] : [brand.ko];
-    for (const raw of [...brand.names, ...kos]) {
+    // 흔한 다른 표기(also)는 긴 한글 이름만 (짧은 말은 라벨의 다른 글자와 우연히 맞기 쉬움)
+    const also = (brand.also || []).filter((n) => /^[가-힣\s]+$/.test(n) && n.replace(/\s/g, '').length >= 4);
+    for (const raw of [...brand.names, ...kos, ...also]) {
       const name = prepName(raw);
       if (name.length < 2) continue;
       let score = 0;
@@ -357,6 +359,12 @@ export const TIER_RANGES = {
   soju: { 1: [1200, 2000], 2: [10000, 30000] },
   traditional: { 1: [1500, 20000], 2: [20000, 60000], 3: [60000, 150000] },
 };
+
+/** 브랜드 대표 제품의 대략적인 가격대 [최저, 최고] */
+export function brandRange(brand) {
+  const ranges = TIER_RANGES[brand.cat] || TIER_RANGES.default;
+  return ranges[brand.tier] || ranges[1];
+}
 
 /**
  * 가격대 등급: 대표 제품보다 오래 숙성한 위스키(18·21년 이상)나 코냑 XO 는 올려 잡음
@@ -469,12 +477,27 @@ export function categoryFromOff(tags = []) {
   return null;
 }
 
-/** 앱의 대표 제품 목록에서 같은 제품 찾기 (브랜드 + 숙성 연수) */
+/** 글자에 이 제품 줄 이름이 있는지 ("세샨타니", "0.0", "81"). 두 글자·숫자는 낱말이 똑같을 때만 */
+function mentionsLine(text, line) {
+  const raw = String(text).normalize('NFC').toLowerCase();
+  const squash = (x) => prepName(x).replace(/\s/g, '');
+  return line.split('/').some((alt) => {
+    const a = alt.trim().toLowerCase();
+    if (/^[\d.]+(년|도|만원)?$/.test(a)) return new RegExp(`(^|[^\\d.])${a.replace(/\./g, '\\.')}(?![\\d.]*\\d)`).test(raw);
+    const n = squash(a);
+    return n.length >= 3 ? squash(raw).includes(n) : prepName(raw).split(' ').includes(n);
+  });
+}
+
+// 이름만 적으면 대표 제품으로 봐도 되는 술 (위스키·와인은 연수·라인마다 값이 크게 달라서 뺌)
+const PLAIN_CATS = new Set(['beer', 'soju', 'traditional', 'cocktail', 'liqueur', 'baijiu']);
+
+/** 앱의 대표 제품 목록에서 같은 제품 찾기 (브랜드 + 숙성 연수 + 제품 줄) */
 function catalogProduct(products, brand, attrs, text, cat) {
   if (!products?.length) return null;
   const t = prepName(text).replace(/\s/g, '');
   const brandKo = brand ? prepName(brand.ko).replace(/\s/g, '') : '';
-  const candidates = products.filter((p) => {
+  let candidates = products.filter((p) => {
     if (cat && p.cat !== cat) return false;
     const names = [p.name, p.en || '', ...(p.aliases || [])].map((n) => prepName(n).replace(/\s/g, ''));
     if (brand) {
@@ -489,24 +512,37 @@ function catalogProduct(products, brand, attrs, text, cat) {
     return names.some((n) => n.length >= 4 && t.includes(n));
   });
   if (!candidates.length) return null;
+  // 라벨에 다른 제품 줄이 적혀 있으면 그 줄의 제품만 ("쿠보타 만쥬"에 센쥬 가격을 붙이지 않게)
+  const lines = (brand?.lines || []).filter((l) => mentionsLine(text, l));
+  if (lines.length) {
+    candidates = candidates.filter((p) => lines.some((l) => [p.name, p.en || '', ...(p.aliases || [])].some((n) => mentionsLine(n, l))));
+    if (!candidates.length) return null;
+  }
+  const meaningful = (w) => w.length >= 3 || /^[가-힣]{2}$|^\d{2}$/.test(w);
+  const words = new Set(prepName(text).split(' ').filter(meaningful));
+  const brandWords = new Set((brand ? [brand.ko, ...brand.names] : []).flatMap((n) => prepName(n).split(' ')));
+  const overlap = (p) => [...new Set(prepName(`${p.name} ${p.en || ''}`).split(' '))].filter((w) => meaningful(w) && !brandWords.has(w) && words.has(w)).length;
   if (attrs.age) {
     const withAge = candidates.filter((p) => new RegExp(`(^|\\D)${attrs.age}\\s*(년|years?)`, 'i').test(`${p.name} ${p.en}`));
     if (withAge.length === 1) return withAge[0];
     // 라벨은 30년인데 목록에는 12년뿐이면 12년 가격을 보여 주면 안 됨 → 다른 연수가 적힌 제품은 뺌
-    const keep = withAge.length ? withAge : candidates.filter((p) => !/\d+\s*년|\b\d{2}\b/.test(`${p.name} ${p.en}`));
+    const keep = withAge.length ? withAge : candidates.filter((p) => !/\d+\s*년|\b\d{2}\b/.test(`${p.name} ${p.en}`) && overlap(p) > 0);
     if (!keep.length) return null;
-    candidates.splice(0, candidates.length, ...keep);
+    candidates = keep;
   }
   if (candidates.length === 1) return candidates[0];
   // 여러 개면 라벨 글자와 겹치는 단어(블랙·레드·12 등)가 가장 많은 것, 비기면 고르지 않음
   // (한글 두 글자 "블루"·"골드", 숫자 두 자리 "15"도 뜻이 있는 단어)
-  const meaningful = (w) => w.length >= 3 || /^[가-힣]{2}$|^\d{2}$/.test(w);
-  const words = new Set(prepName(text).split(' ').filter(meaningful));
-  const brandWords = new Set((brand ? [brand.ko, ...brand.names] : []).flatMap((n) => prepName(n).split(' ')));
-  const scored = candidates
-    .map((p) => ({ p, s: [...new Set(prepName(`${p.name} ${p.en || ''}`).split(' '))].filter((w) => meaningful(w) && !brandWords.has(w) && words.has(w)).length }))
-    .sort((x, y) => y.s - x.s);
-  return scored[0].s > 0 && scored[0].s > (scored[1]?.s ?? -1) ? scored[0].p : null;
+  const scored = candidates.map((p) => ({ p, s: overlap(p) })).sort((x, y) => y.s - x.s);
+  if (scored[0].s > 0) {
+    if (scored[0].s > scored[1].s) return scored[0].p;
+    // 연수까지 같은 제품이 둘이면(맥캘란 18년 셰리·더블) 값이 비슷할 때만 먼저 적어 둔 대표 제품
+    const tie = scored.filter((x) => x.s === scored[0].s).map((x) => x.p);
+    return attrs.age && tie.every((p) => p.price[0] <= tie[0].price[1] && p.price[1] >= tie[0].price[0]) ? tie[0] : null;
+  }
+  // 맥주·소주처럼 이름만 적은 경우는 이름이 똑같은 대표 제품 ("카스" → 카스 프레시)
+  if (!PLAIN_CATS.has(cat || brand?.cat) || lines.length) return null;
+  return candidates.find((p) => [p.name, ...(p.aliases || [])].some((n) => prepName(n).replace(/\s/g, '') === brandKo)) || null;
 }
 
 /**
@@ -579,7 +615,7 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
   // 가격: 앱 제품 → 브랜드 가격대 → 모름
   let price = { krw_low: 0, krw_high: 0, basis: '', note: '' };
   if (product?.price) {
-    price = { krw_low: product.price[0], krw_high: product.price[1], basis: `앱 제품 목록의 참고 가격대 (${product.name}, 대형마트·전문점 기준)`, note: '행사·창고형 마트·면세점에서 더 쌀 수 있어요.' };
+    price = { krw_low: product.price[0], krw_high: product.price[1], basis: `앱 제품 목록의 참고 가격대 (${product.name}, ${product.src === 'cvs' ? '편의점 정가' : '대형마트·전문점 기준'})`, note: product.src === 'cvs' ? '대형마트나 묶음 행사 때는 더 쌀 수 있어요.' : '행사·창고형 마트·면세점에서 더 쌀 수 있어요.' };
   } else if (brand?.tier) {
     const ranges = TIER_RANGES[cat] || TIER_RANGES.default;
     const tier = priceTier(brand, cat, attrs, all);
@@ -624,7 +660,7 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
     region: regionName,
     ingredients: grape ? grape.ko : '',
     age_or_vintage: [age && cat !== 'wine' ? age : '', vintage].filter(Boolean).join(' ') || (cat === 'whisky' || cat === 'wine' ? '라벨에서 확인 안 됨' : ''),
-    abv: attrs.abv ? `${attrs.abv}%` : product?.abv ? `${product.abv}%` : '',
+    abv: attrs.abv ? `${attrs.abv}%` : product?.abv != null ? `${product.abv}%` : '',
     volume: attrs.volumeMl ? `${attrs.volumeMl}ml` : product?.ml ? `${product.ml}ml` : '',
     summary: brand?.desc?.split('. ')[0]?.replace(/\.?$/, '.') || product?.notes || category?.oneLine || '',
     description: desc.join(' '),

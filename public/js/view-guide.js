@@ -5,11 +5,14 @@ import { loadStores } from './data.js';
 import { fmtDistance } from './lib/geo.js';
 import { nearestStores } from './lib/nearby.js';
 import { QUESTIONS, recommend, topCategories } from './lib/quiz.js';
-import { searchCategories, searchProducts, searchTerms } from './lib/search.js';
+import { BRANDS } from './content/brands.js';
+import { searchDrinks } from './lib/drink-search.js';
+import { brandRange } from './lib/label.js';
+import { searchCategories, searchTerms } from './lib/search.js';
 import { channelCard, renderSection, rich } from './render.js';
 import { openProduct, openStore } from './sheets.js';
 import { state } from './state.js';
-import { CATEGORY_COLORS, ICON, debounce, escapeHtml, fmtPriceRange } from './util.js';
+import { CATEGORY_COLORS, ICON, debounce, escapeHtml, fmtAbv, fmtPriceRange, fmtWonRange } from './util.js';
 
 const root = () => document.getElementById('view-guide');
 let quizAnswers = {};
@@ -27,10 +30,34 @@ export function productCard(p, extra = '') {
         <div class="card-badges">${isFavorite(p.id) ? '<span class="badge fav">★ 찜</span>' : ''}<span class="badge brand">${escapeHtml(cat?.name || '')}</span><span class="badge plain">${escapeHtml(p.sub)}</span></div>
         <h3 class="card-title">${escapeHtml(p.name)}</h3>
         <p class="card-meta"><span class="price">${escapeHtml(fmtPriceRange(p.price))}<small>참고</small></span></p>
-        <p class="card-meta"><span>${[p.abv != null ? `${p.abv}도` : '', p.ml ? `${p.ml}ml` : '', p.country].filter(Boolean).map(escapeHtml).join(' · ')}</span></p>
+        <p class="card-meta"><span>${[fmtAbv(p.abv), p.ml ? `${p.ml}ml` : '', p.country].filter(Boolean).map(escapeHtml).join(' · ')}</span></p>
         ${extra}
       </div>
     </article>`;
+}
+
+/** 앱 제품 목록과 브랜드 사전을 함께 찾기 */
+export const findDrinks = (query, opts) => searchDrinks({ products: PRODUCTS, brands: BRANDS }, query, opts);
+
+/** 브랜드 사전에서 찾은 술 한 줄 (누르면 snap.js 가 브랜드 설명을 열어 줌). line: "애플"처럼 찾은 제품 줄 */
+export function brandCard({ brand, line }) {
+  const cat = CATEGORY_BY_ID[brand.cat];
+  const lineName = line ? line.split('/')[0].trim() : '';
+  return `<button type="button" class="price-item brand-item" data-brand="${escapeHtml(brand.ko)}"${lineName ? ` data-line="${escapeHtml(lineName)}"` : ''}>
+    <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
+    <span class="n"><b>${escapeHtml(brand.ko)}${lineName ? ` · ${escapeHtml(lineName)}` : ''}</b><small>${escapeHtml([brand.style || cat?.name, brand.origin].filter(Boolean).join(' · '))}</small></span>
+    <span class="p"><b>${escapeHtml(fmtWonRange(brandRange(brand)))}</b><small>대표 제품 가격대</small></span>
+    ${brand.notes ? `<span class="rep">${escapeHtml(brand.notes)}</span>` : ''}
+  </button>`;
+}
+
+/** 검색을 어떻게 알아들었는지 (못 알아들은 말을 뺐거나, 비슷한 이름·같은 브랜드로 대신했을 때만) */
+export function searchNote({ products, near, ignored, fuzzy }) {
+  const notes = [];
+  if (ignored.length) notes.push(`<b>"${escapeHtml(ignored.join(' '))}"</b>은(는) 빼고 찾았어요. 딱 맞는 술이 목록에 없어요.`);
+  if (fuzzy) notes.push('똑같은 이름은 없어서 비슷한 이름을 찾았어요.');
+  if (!products.length && near.length) notes.push('딱 맞는 제품은 목록에 없어서 같은 브랜드의 다른 제품을 보여드려요.');
+  return notes.length ? `<p class="search-note">💡 ${notes.join(' ')}</p>` : '';
 }
 
 function catCard(c) {
@@ -93,9 +120,11 @@ function renderSearch(query) {
   }
   home.hidden = true;
   const cats = searchCategories(CATEGORIES, lastQuery).slice(0, 4);
-  const prods = searchProducts(PRODUCTS, lastQuery).slice(0, 8);
+  const found = findDrinks(lastQuery, { brandLimit: 6 });
+  const all = found.products.length ? found.products : found.near;
+  const prods = all.slice(0, 8);
   const terms = searchTerms(GLOSSARY, lastQuery).slice(0, 6);
-  if (!cats.length && !prods.length && !terms.length) {
+  if (!cats.length && !prods.length && !terms.length && !found.brands.length) {
     box.innerHTML = `<div class="empty"><strong>"${escapeHtml(lastQuery)}"에 대한 내용이 백과에는 없어요</strong>브랜드 사전에서 알아보거나 직접 검색해 보세요.<br>
       <button type="button" class="ask-ai" style="margin-top:12px" data-ask="${escapeHtml(lastQuery)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(lastQuery)}" 자세히 알아보기</b></span></button>
       <a class="text-button" style="display:inline-block;margin-top:12px;text-decoration:none" href="https://search.naver.com/search.naver?query=${encodeURIComponent(lastQuery)}" target="_blank" rel="noopener">네이버에서 "${escapeHtml(lastQuery)}" 검색</a></div>`;
@@ -103,7 +132,8 @@ function renderSearch(query) {
   }
   box.innerHTML = `
     ${cats.length ? `<h2 class="section-title">술 종류</h2><div class="cat-grid">${cats.map(catCard).join('')}</div>` : ''}
-    ${prods.length ? `<h2 class="section-title">제품 <small>참고 가격</small></h2><div class="card-list">${prods.map((p) => productCard(p)).join('')}</div>` : ''}
+    ${prods.length ? `<h2 class="section-title">제품 <small>참고 가격</small></h2>${searchNote(found)}<div class="card-list">${prods.map((p) => productCard(p)).join('')}</div>${all.length > prods.length ? `<a class="more-button" href="#find" data-find-query="${escapeHtml(lastQuery)}">제품 ${all.length}개 모두 보기</a>` : ''}` : ''}
+    ${found.brands.length ? `<h2 class="section-title">브랜드 사전 <small>눌러서 자세히</small></h2>${prods.length ? '' : searchNote(found)}<div class="brand-list">${found.brands.map(brandCard).join('')}</div>` : ''}
     ${terms.length ? `<h2 class="section-title">용어</h2><div class="terms">${terms.map((t) => `<div><b>${escapeHtml(t.term)}</b><p>${rich(t.desc)}</p></div>`).join('')}</div>` : ''}`;
 }
 

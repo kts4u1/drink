@@ -5,9 +5,12 @@
 //  - tier: 대표 제품(700~750ml) 가격대 1=3만원 이하 · 2=3~7만원 · 3=7~20만원 · 4=20만원 이상 (대략)
 //  - sweet / body: 1~5 (대표 제품 기준 대략)
 // 틀린 정보가 있으면 여기서 고치면 됩니다.
+import { BRAND_LINES } from './brand-lines.js';
+import { MORE_BRANDS } from './brands-more.js';
+
 const B = (ko, names, cat, style, origin, desc, extra = {}) => ({ ko, names, cat, style, origin, desc, ...extra });
 
-export const BRANDS = [
+const BASE = [
   // ---------- 싱글 몰트 스카치 ----------
   B('글렌피딕', ['glenfiddich'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '1887년 윌리엄 그랜트가 세운 증류소. 서양배·사과 향의 가볍고 부드러운 스타일로, 세계에서 가장 많이 팔리는 싱글 몰트 중 하나예요.', { notes: '서양배, 사과, 꿀, 은은한 오크', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
   B('더 글렌리벳', ['glenlivet', 'the glenlivet'], 'whisky', '싱글 몰트 스카치', '스코틀랜드 · 스페이사이드', '1824년 스페이사이드에서 처음 정부 면허를 받은 증류소. 꽃·과일 향의 산뜻하고 부드러운 스타일이에요.', { notes: '파인애플, 꽃, 바닐라', flagship: '12년', tier: 2, sweet: 3, body: 2 }),
@@ -837,3 +840,9 @@ export const BRANDS = [
   B('짐빔 하이볼', ['jim beam highball'], 'cocktail', '하이볼 RTD', '일본 · 한국', '짐빔 버번과 탄산수를 섞은 캔 하이볼이에요.', { notes: '버번, 레몬, 탄산', tier: 1, sweet: 2, body: 1 }),
   B('카쿠 하이볼', ['kaku highball', '角ハイボール'], 'cocktail', '하이볼 RTD', '일본', '산토리 가쿠빈 위스키로 만든 캔 하이볼이에요.', { notes: '위스키, 레몬, 탄산', tier: 1, sweet: 2, body: 1 }),
 ];
+
+// brands-more.js 의 브랜드와, brand-lines.js 의 다른 표기(also)·제품 줄(lines)을 합친 사전
+export const BRANDS = [...BASE, ...MORE_BRANDS].map((b) => {
+  const extra = BRAND_LINES[b.ko];
+  return extra ? { ...b, also: [...(b.also || []), ...extra.also], lines: extra.lines } : b;
+});

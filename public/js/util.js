@@ -70,9 +70,14 @@ export function fmtWonShort(n) {
 /** 참고 가격대 "약 2.5만~3.5만원" */
 export function fmtPriceRange([lo, hi]) {
   if (lo == null) return '';
-  if (lo === hi) return `약 ${fmtWonShort(lo)}원`;
-  return `약 ${fmtWonShort(lo)}~${fmtWonShort(hi)}원`;
+  return `약 ${fmtWonRange([lo, hi])}`;
 }
+
+/** [95000, 135000] → "9.5만~13.5만원", 값이 하나면 "2,750원" */
+export const fmtWonRange = ([lo, hi]) => (lo === hi ? `${fmtWonShort(lo)}원` : `${fmtWonShort(lo)}~${fmtWonShort(hi)}원`);
+
+/** 도수: 0 은 "무알코올", 모르면 빈칸 */
+export const fmtAbv = (abv) => (abv == null ? '' : abv === 0 ? '무알코올' : `${abv}도`);
 
 /** 2026-10-23 → 10월 23일(금) */
 export function fmtDay(iso) {

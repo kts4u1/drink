@@ -6,13 +6,13 @@ import { apiConfig, apiHealth, apiUrl } from './api.js';
 import { BRANDS } from './content/brands.js';
 import { BUY_BY_CATEGORY, CATEGORY_BY_ID, PRODUCTS } from './content/index.js';
 import { CONFIDENCE_LABELS, cleanQueryText, displayName, normalizeResult, priceQuery } from './lib/identify.js';
-import { searchBrands } from './lib/label.js';
+import { productsOfBrand, searchDrinks } from './lib/drink-search.js';
 import { norm, searchProducts } from './lib/search.js';
 import { OCR_DOWNLOAD_MB, analyzeLocally, analyzeName, dictionaryLookup, worldLookup } from './local-vision.js';
 import { mapSearchLinks } from './place.js';
 import { channelCard } from './render.js';
 import { SHOP_WORDS, fillProductKca, fillProductNearby, openProduct, openSheet, sheetIsCurrent } from './sheets.js';
-import { CATEGORY_COLORS, ICON, escapeHtml, fmtPriceRange, storage, toast } from './util.js';
+import { CATEGORY_COLORS, ICON, escapeHtml, fmtPriceRange, fmtWonRange, storage, toast } from './util.js';
 
 const MAX_PHOTOS = 3;
 const HISTORY_KEY = 'snapHistory';
@@ -310,9 +310,11 @@ export async function askText(text) {
   identify({ text: q });
 }
 
-/** 브랜드 사전의 브랜드 바로 보기 (술 찾기 탭) */
-export function showBrand(name) {
-  const result = analyzeName(name);
+/** 브랜드 사전의 브랜드 바로 보기. line: "애플"처럼 찾은 제품 줄 (목록에 그 제품이 없으면 이름에 붙여 줌) */
+export function showBrand(name, line = '') {
+  let result = analyzeName(line ? `${name} ${line}` : name);
+  if (line && result.producer !== name) result = analyzeName(name);
+  if (line && result.name_ko === name) result.name_ko = `${name} ${line}`;
   if (result.is_alcohol) saveHistory({ result, thumb: null, text: name, model: null, method: 'brand' });
   renderResult(result, { text: name, method: 'brand' });
 }
@@ -350,7 +352,7 @@ function renderResult(result, { thumb, text, model: usedModel, cached, method = 
   const isAi = !METHOD_NOTES[method];
   if (!result.is_alcohol) {
     // 이름으로 물었으면 비슷한 브랜드를 골라 볼 수 있게
-    const near = text ? searchBrands(BRANDS, text, 8) : [];
+    const near = text ? searchDrinks({ products: PRODUCTS, brands: BRANDS }, text, { brandLimit: 8 }).brands.map((x) => x.brand) : [];
     // 사진에서 글자는 읽었으면 그 글자로 물어볼 수 있게 ("Sengur ULTRA")
     const read = !text ? cleanQueryText(String(result.label_text || '')).slice(0, 40) : '';
     const tips = text
@@ -381,6 +383,9 @@ function renderResult(result, { thumb, text, model: usedModel, cached, method = 
   const conf = CONFIDENCE_LABELS[result.confidence];
   const name = displayName(result);
   const match = catalogMatch(result);
+  // 앱 목록에 있는 같은 브랜드의 다른 제품
+  const brand = result.producer && BRANDS.find((b) => b.ko === result.producer);
+  const siblings = brand ? productsOfBrand(brand, PRODUCTS).filter((x) => x !== match).slice(0, 8) : [];
   const channels = (BUY_BY_CATEGORY[result.category] || [
     { ch: 'shop', score: 5 },
     { ch: 'department', score: 4 },
@@ -463,6 +468,13 @@ function renderResult(result, { thumb, text, model: usedModel, cached, method = 
           <a id="sheetNaverSearch" href="${mapSearchLinks(shopWord).naver}" target="_blank" rel="noopener">${ICON.map}근처 ${escapeHtml(shopWord)} (네이버지도)</a>
         </div>
       </div>
+      ${
+        siblings.length
+          ? `<div class="sheet-section"><h3>${escapeHtml(brand.ko)} 제품 <small>앱에 있는 제품 · 참고 가격</small></h3><div class="similar-list">${siblings
+              .map((x) => `<button type="button" class="similar" data-product-open="${escapeHtml(x.id)}"><b>${escapeHtml(x.name)}</b><span>${escapeHtml([fmtWonRange(x.price), x.sub].join(' · '))}</span></button>`)
+              .join('')}</div></div>`
+          : ''
+      }
       ${
         result.similar.length
           ? `<div class="sheet-section"><h3>비슷한 술 <small>눌러서 알아보기</small></h3><div class="similar-list">${result.similar
@@ -597,7 +609,7 @@ export function initSnap() {
     }
     const brand = e.target.closest('[data-brand]');
     if (brand) {
-      showBrand(brand.dataset.brand);
+      showBrand(brand.dataset.brand, brand.dataset.line);
       return;
     }
     if (e.target.closest('[data-snap-camera]')) {

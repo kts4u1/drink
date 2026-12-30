@@ -101,8 +101,9 @@ export function scoreProduct(p, answers) {
 /** 추천 결과 상위 n 개 (같은 종류가 한쪽에 몰리지 않게 종류당 최대 3개) */
 export function recommend(products, answers, n = 6) {
   const ranked = products
+    .filter((p) => p.abv !== 0) // 무알코올은 술 추천에서 빼요
     .map((p) => ({ product: p, ...scoreProduct(p, answers) }))
-    .sort((a, b) => b.score - a.score || a.product.price[0] - b.product.price[0]);
+    .sort((a, b) => b.score - a.score); // 점수가 같으면 목록 순서(대표 제품 먼저)
   const out = [];
   const perCat = {};
   for (const r of ranked) {

@@ -8,7 +8,7 @@ export function norm(text) {
     .replace(/[\s·.,'’"()\-_/&+!?:;[\]]/g, '');
 }
 
-function fieldScore(query, value, weight) {
+export function fieldScore(query, value, weight) {
   const v = norm(value);
   if (!v || !query) return 0;
   if (v === query) return weight * 3;

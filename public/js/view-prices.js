@@ -2,19 +2,16 @@
 // - 와인·위스키·양주·사케·전통주: 공공 가격 자료가 없어서, 참고 가격대로 "얼마면 싼 편"인지, 판매처별 대략적인 가격,
 //   싸게 사기 좋은 때, 가까운 싼 곳 (제품 화면에는 오늘 가격을 볼 수 있는 사이트 링크)
 // - 소주·맥주·막걸리: 한국소비자원 참가격이 조사한 내 주변 실제 판매 가격
-import { BRANDS } from './content/brands.js';
 import { CATEGORY_BY_ID, PRODUCTS, SHOP_TYPES, STORE_KINDS } from './content/index.js';
 import { loadPrices, loadStores } from './data.js';
 import { favoriteIds, favoriteProducts, isFavorite, recentProducts } from './favorites.js';
 import { fmtDistance } from './lib/geo.js';
 import { comparePrices, storeFilter, storesWithin, surveyEvery } from './lib/nearby.js';
-import { TIER_RANGES, searchBrands } from './lib/label.js';
-import { BUDGETS, CHEAP_PLACES, DAILY_GROUP, PRICE_GROUPS, channelPrices, goodPrice, groupOf, inBudget, priceProducts, saleSeasons, seasonText, sortPriceProducts } from './lib/prices.js';
-import { searchProducts } from './lib/search.js';
+import { BUDGETS, CHEAP_PLACES, DAILY_GROUP, PRICE_GROUPS, channelPrices, goodPrice, groupOf, inBudget, listProducts, saleSeasons, seasonText, sortPriceProducts } from './lib/prices.js';
 import { canComparePrice, openKcaStore, openProduct, openStore } from './sheets.js';
-import { askText } from './snap.js';
 import { onLocationChange, state } from './state.js';
-import { debounce, escapeHtml, fmtDay, fmtWon, fmtWonShort, setPressed, storage } from './util.js';
+import { debounce, escapeHtml, fmtDay, fmtWon, fmtWonRange, fmtWonShort, setPressed, storage } from './util.js';
+import { brandCard, findDrinks, searchNote } from './view-guide.js';
 
 const RADII = [3, 5, 10, 20, 50];
 const KINDS = [
@@ -45,7 +42,7 @@ const isFav = () => prefs.group === FAV_GROUP.id;
 // ---------- 묶음 고르기 ----------
 
 function renderGroups() {
-  const groups = [{ ...FAV_GROUP, count: favoriteIds().length }, ...PRICE_GROUPS.map((g) => ({ ...g, count: priceProducts(PRODUCTS, g.id).length })), DAILY_GROUP];
+  const groups = [{ ...FAV_GROUP, count: favoriteIds().length }, ...PRICE_GROUPS.map((g) => ({ ...g, count: listProducts(PRODUCTS, g.id).length })), DAILY_GROUP];
   els.groups.innerHTML = groups
     .map((g) => `<button type="button" class="chip" data-group="${g.id}">${g.emoji} ${g.label}${g.count ? ` <span class="count">${g.count}</span>` : ''}</button>`)
     .join('');
@@ -72,35 +69,7 @@ function render() {
 function premiumList() {
   const fits = (p) => inBudget(p, prefs.budget) && (!prefs.gift || p.tags?.includes('gift'));
   if (isFav() && !query.trim()) return sortPriceProducts(favoriteProducts().filter(fits), prefs.order);
-  if (query.trim()) {
-    // 검색어가 있으면 묶음과 관계없이 전체에서 (위스키 칸에서 "몬테스"를 찾아도 나오게)
-    return searchProducts(priceProducts(PRODUCTS), query).filter(fits);
-  }
-  return sortPriceProducts(priceProducts(PRODUCTS, prefs.group).filter(fits), prefs.order);
-}
-
-// 브랜드 사전에서 이 묶음의 술 종류 (검색할 때 목록에 없는 브랜드도 가격대를 보여 줌)
-const PREMIUM_CATS = new Set(PRICE_GROUPS.flatMap((g) => g.cats));
-
-/** 검색어에 맞는 브랜드 (앱 제품 목록에 이미 나온 브랜드는 빼고) → [{ brand, range }] */
-function brandMatches(products) {
-  if (query.trim().length < 2) return [];
-  const shown = products.map((p) => `${p.name} ${p.en || ''} ${(p.aliases || []).join(' ')}`.toLowerCase());
-  return searchBrands(BRANDS, query, 8)
-    .filter((b) => PREMIUM_CATS.has(b.cat))
-    .filter((b) => !shown.some((t) => t.includes(b.ko.toLowerCase()) || b.names.some((n) => n.length >= 4 && t.includes(n.toLowerCase()))))
-    .map((b) => ({ brand: b, range: (TIER_RANGES[b.cat] || TIER_RANGES.default)[Math.min(b.tier || 1, 4)] }))
-    .filter((x) => x.range)
-    .slice(0, 5);
-}
-
-function brandHtml({ brand, range }) {
-  const cat = CATEGORY_BY_ID[brand.cat];
-  return `<button type="button" class="price-item brand-item" data-brand="${escapeHtml(brand.ko)}">
-    <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
-    <span class="n"><b>${escapeHtml(brand.ko)}</b><small>${escapeHtml(brand.style || cat?.name || '')}${brand.flagship ? ` · 대표 ${escapeHtml(brand.flagship)}` : ''}</small></span>
-    <span class="p"><b>${fmtWonShort(range[0])}~${fmtWonShort(range[1])}원</b><small class="muted">브랜드 가격대</small></span>
-  </button>`;
+  return sortPriceProducts(listProducts(PRODUCTS, prefs.group).filter(fits), prefs.order);
 }
 
 function itemHtml(p) {
@@ -108,18 +77,19 @@ function itemHtml(p) {
   const meta = [p.sub, p.ml ? `${p.ml}ml` : ''].filter(Boolean).join(' · ');
   const star = isFavorite(p.id) ? '<span class="fav-mark" aria-label="찜">★</span> ' : '';
   if (!canComparePrice(p)) {
-    // 소주·맥주처럼 참가격이 있는 술 (찜 목록에서만): 참고 가격만
+    // 싼 편을 나눌 수 없는 술(편의점 정가·값을 하나만 확인한 술, 참가격이 있는 소주·맥주): 가격만
     return `<button type="button" class="price-item" data-product="${escapeHtml(p.id)}">
     <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
     <span class="n"><b>${star}${escapeHtml(p.name)}</b><small>${escapeHtml(meta)}</small></span>
-    <span class="p"><b>${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원</b><small class="muted">참고 가격</small></span>
+    <span class="p"><b>${fmtWonRange(p.price)}</b><small class="muted">${p.src === 'cvs' ? '편의점 정가' : '참고 가격'}</small></span>
+    ${p.buyNote ? `<span class="rep">${escapeHtml(p.buyNote)}</span>` : ''}
   </button>`;
   }
   const cheapest = channelPrices(p)[0];
   return `<button type="button" class="price-item" data-product="${escapeHtml(p.id)}">
     <span class="em" aria-hidden="true">${cat?.emoji || '🍾'}</span>
     <span class="n"><b>${star}${escapeHtml(p.name)}</b><small>${escapeHtml(meta)}</small></span>
-    <span class="p"><b>${fmtWonShort(p.price[0])}~${fmtWonShort(p.price[1])}원</b><small class="v-cheap">${fmtWonShort(goodPrice(p))} 이하면 싼 편</small></span>
+    <span class="p"><b>${fmtWonRange(p.price)}</b><small class="v-cheap">${fmtWonShort(goodPrice(p))} 이하면 싼 편</small></span>
     <span class="rep">${cheapest.emoji} ${escapeHtml(cheapest.name)}에서 <b>${fmtWonShort(cheapest.lo)}~${fmtWonShort(cheapest.hi)}원</b>쯤${p.buyNote ? ` · ${escapeHtml(p.buyNote)}` : ''}</span>
   </button>`;
 }
@@ -128,8 +98,11 @@ function renderPremium() {
   els.budget.innerHTML = `<button type="button" class="chip" data-gift aria-pressed="${prefs.gift}">🎁 선물용</button>` + BUDGETS.map((b) => `<button type="button" class="chip" data-budget="${b.id}">${b.label}</button>`).join('');
   setPressed(els.budget, 'data-budget', prefs.budget);
   setPressed(els.order, 'data-order', prefs.order);
-  const list = premiumList();
-  const brands = brandMatches(list);
+  // 검색어가 있으면 묶음과 관계없이 전체에서 (위스키 칸에서 "몬테스"를 찾아도 나오게)
+  const found = query.trim() ? findDrinks(query, { brandLimit: 8 }) : null;
+  const fits = (p) => inBudget(p, prefs.budget) && (!prefs.gift || p.tags?.includes('gift'));
+  const list = found ? (found.products.length ? found.products : found.near).filter(fits) : premiumList();
+  const brands = found?.brands || [];
   renderRecent();
   if (isFav() && !query.trim() && !list.length) {
     els.items.innerHTML = favoriteIds().length
@@ -138,14 +111,15 @@ function renderPremium() {
   } else if (!list.length && !query.trim()) {
     els.items.innerHTML = '<div class="empty"><strong>이 조건에 맞는 술이 없어요</strong>가격대를 바꾸거나 🎁 선물용을 꺼 보세요.</div>';
   } else if (!list.length && !brands.length) {
-    els.items.innerHTML = `<div class="empty"><strong>찾는 제품이 없어요</strong>다른 술은 📷 사진·이름으로 알아보면 참고 가격대를 알려드려요.</div>`;
+    els.items.innerHTML = `<div class="empty"><strong>${found.products.length || found.near.length ? '이 가격대에는 없어요' : '앱에는 아직 없는 이름이에요'}</strong>${found.products.length || found.near.length ? '가격대를 "전체"로 바꾸거나 🎁 선물용을 꺼 보세요.' : `세계 와인 자료와 무료 AI로 가격대를 알아볼 수 있어요.<br><button type="button" class="ask-ai" data-ask="${escapeHtml(query.trim())}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query.trim())}" 자세히 알아보기</b></span></button>`}</div>`;
   } else {
     els.items.innerHTML =
+      (found ? searchNote(found) : '') +
       list.map(itemHtml).join('') +
-      (brands.length ? `<h3 class="list-sub">브랜드 사전 <small>대표 제품 기준 가격대 · 누르면 자세히</small></h3>${brands.map(brandHtml).join('')}` : '');
+      (brands.length ? `<h3 class="list-sub">브랜드 사전 <small>대표 제품 기준 가격대 · 누르면 자세히</small></h3>${brands.map(brandCard).join('')}` : '');
   }
   els.itemsLine.innerHTML =
-    '참고 가격: 국내 대형마트·창고형 마트·주류 전문점의 대략적인 판매가 범위예요. 거의 모든 제품을 2026년 11월에 공개된 판매가(마트 앱·주류 가격 비교 사이트·기사)로 확인했어요. "싼 편"은 그 범위의 아래쪽 4분의 1이에요.<br>제품을 누르면 판매처별 대략적인 가격, 가까운 매장, 오늘 가격을 볼 수 있는 사이트(위스키와치·데일리샷·네이버)가 나와요.';
+    '참고 가격: 국내 대형마트·창고형 마트·주류 전문점의 대략적인 판매가 범위예요. 거의 모든 제품을 2026년 11~12월에 공개된 판매가(마트 앱·주류 가격 비교 사이트·기사)로 확인했어요. "싼 편"은 그 범위의 아래쪽 4분의 1이에요.<br>제품을 누르면 판매처별 대략적인 가격, 가까운 매장, 오늘 가격을 볼 수 있는 사이트(위스키와치·데일리샷·네이버)가 나와요.';
   renderSeasons();
   renderCheapPlaces();
 }
@@ -349,8 +323,7 @@ export function initPrices() {
     }, 150),
   );
   els.items.addEventListener('click', (e) => {
-    const brand = e.target.closest('[data-brand]');
-    if (brand) return askText(brand.dataset.brand);
+    // 브랜드([data-brand])·알아보기([data-ask])는 snap.js 가 앱 어디서나 열어 줌
     const btn = e.target.closest('[data-product]');
     const p = btn && PRODUCTS.find((x) => x.id === btn.dataset.product);
     if (p) openProduct(p, { focus: canComparePrice(p) ? 'price' : '' });

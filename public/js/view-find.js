@@ -2,12 +2,11 @@
 import { BRANDS } from './content/brands.js';
 import { CATEGORIES, CATEGORY_BY_ID, GLOSSARY, PRODUCTS } from './content/index.js';
 import { favoriteIds } from './favorites.js';
-import { searchBrands } from './lib/label.js';
-import { searchCategories, searchProducts, searchTerms } from './lib/search.js';
+import { searchCategories, searchTerms } from './lib/search.js';
 import { mapSearchLinks } from './place.js';
 import { openProduct } from './sheets.js';
 import { debounce, escapeHtml, setPressed, storage } from './util.js';
-import { productCard } from './view-guide.js';
+import { brandCard, findDrinks, productCard, searchNote } from './view-guide.js';
 
 const PAGE = 24;
 
@@ -18,24 +17,18 @@ let shown = PAGE;
 const els = {};
 
 function filtered() {
-  let list;
-  if (query) {
-    list = searchProducts(PRODUCTS, query);
-    // "선물", "하이볼"처럼 태그 이름으로 찾은 경우
-    const tagHit = { 선물: 'gift', 하이볼: 'highball', 칵테일: 'cocktail', 입문: 'beginner', 가성비: 'value', 스모키: 'smoky', 디저트: 'dessert', 탄산: 'sparkling' }[query.replace(/\s/g, '')];
-    if (tagHit) {
-      const extra = PRODUCTS.filter((p) => p.tags?.includes(tagHit) && !list.includes(p));
-      list = [...list, ...extra];
-    }
-  } else {
-    list = [...PRODUCTS];
-  }
+  const found = query ? findDrinks(query) : null;
+  let list = found ? (found.products.length ? found.products : found.near) : [...PRODUCTS];
+  let brands = found ? found.brands : [];
   const counts = {};
   for (const p of list) counts[p.cat] = (counts[p.cat] || 0) + 1;
   const favs = new Set(favoriteIds());
+  for (const { brand } of brands) counts[brand.cat] = (counts[brand.cat] || 0) + 1;
   counts.fav = list.filter((p) => favs.has(p.id)).length;
   if (prefs.cat === 'fav') list = list.filter((p) => favs.has(p.id));
-  else if (prefs.cat !== 'all') list = list.filter((p) => p.cat === prefs.cat);
+  // 고른 종류가 이번 결과에 없으면 전체로
+  else if (prefs.cat !== 'all' && counts[prefs.cat]) list = list.filter((p) => p.cat === prefs.cat);
+  if (prefs.cat !== 'all' && counts[prefs.cat]) brands = brands.filter((b) => b.brand.cat === prefs.cat);
   if (prefs.sort === 'low') list = [...list].sort((a, b) => a.price[0] - b.price[0]);
   else if (prefs.sort === 'high') list = [...list].sort((a, b) => b.price[1] - a.price[1]);
   else if (prefs.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -45,7 +38,7 @@ function filtered() {
     list = [...list].sort((a, b) => order[a.cat] - order[b.cat] || Number(b.tags?.includes('beginner')) - Number(a.tags?.includes('beginner')));
   }
   const { fav, ...byCat } = counts;
-  return { list, counts, total: Object.values(byCat).reduce((a, b) => a + b, 0) };
+  return { list, brands, found, counts, total: Object.values(byCat).reduce((a, b) => a + b, 0) };
 }
 
 function renderCats(counts, total) {
@@ -58,23 +51,16 @@ function renderCats(counts, total) {
 }
 
 function render() {
-  const { list, counts, total } = filtered();
+  const { list, brands, found, counts, total } = filtered();
   renderCats(counts, total);
   els.sort.value = prefs.sort;
 
-  // 목록에 없는 술도 많으니 검색어가 있으면 늘 자세히 알아볼 수 있게 (무료 AI 또는 브랜드 사전)
-  const brands = query.length >= 2 ? searchBrands(BRANDS, query, 6) : [];
+  // 목록에 없는 술도 많으니 검색어가 있으면 결과 아래에 늘 자세히 알아볼 수 있게 (세계 술 데이터·무료 AI)
   els.ask.innerHTML = query.length >= 2
-    ? `<button type="button" class="ask-ai" data-ask="${escapeHtml(query)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query)}" 자세히 알아보기</b><small>목록에 없는 와인·위스키·코냑도 종류·맛·가격대·마시는 법을 알려줘요</small></span></button>${
-        brands.length
-          ? `<div class="brand-hits"><small>브랜드 사전 ${brands.length}곳</small>${brands
-              .map((b) => {
-                const c = CATEGORY_BY_ID[b.cat];
-                return `<button type="button" class="brand-hit" data-brand="${escapeHtml(b.ko)}"><span aria-hidden="true">${c?.emoji || '🍾'}</span><b>${escapeHtml(b.ko)}</b><small>${escapeHtml([c?.name, b.origin].filter(Boolean).join(' · '))}</small></button>`;
-              })
-              .join('')}</div>`
-          : ''
-      }`
+    ? `<button type="button" class="ask-ai" data-ask="${escapeHtml(query)}"><span aria-hidden="true">🔎</span><span><b>"${escapeHtml(query)}" 자세히 알아보기</b><small>${list.length || brands.length ? '찾는 술이 위에 없으면 눌러 보세요. ' : ''}세계 와인 10만 개와 무료 AI로 종류·맛·가격대를 알려줘요</small></span></button>`
+    : '';
+  els.brands.innerHTML = brands.length
+    ? `<h3 class="list-sub">브랜드 사전 <small>제품 목록에 없는 술도 맛·가격대를 볼 수 있어요</small></h3>${brands.map(brandCard).join('')}`
     : '';
 
   // 검색어에 맞는 백과 글·용어
@@ -89,29 +75,34 @@ function render() {
       : '';
 
   if (!list.length) {
+    els.more.hidden = true;
+    if (brands.length) {
+      els.summary.innerHTML = `<strong>"${escapeHtml(query)}"</strong> 브랜드 <strong>${brands.length}곳</strong>${searchNote(found)}`;
+      els.list.innerHTML = '';
+      return;
+    }
     const links = mapSearchLinks('보틀샵');
     els.summary.innerHTML = query ? `<strong>"${escapeHtml(query)}"</strong> 검색 결과` : '';
-    els.list.innerHTML = `<div class="empty"><strong>대표 제품 목록에는 없어요</strong>위의 <b>자세히 알아보기</b>를 누르거나, 아래에서 가격과 파는 곳을 직접 찾아보세요.
+    els.list.innerHTML = `<div class="empty"><strong>앱에는 아직 없는 이름이에요</strong>아래 <b>자세히 알아보기</b>를 누르면 세계 와인 자료와 AI로 찾아봐요. 영어 이름이나 브랜드 이름만 적어도 좋아요.
       <div class="link-grid" style="margin-top:14px">
         <a class="primary" href="https://search.naver.com/search.naver?query=${encodeURIComponent(`${query} 가격`)}" target="_blank" rel="noopener">네이버에서 가격 검색</a>
         <a href="${links.kakao}" target="_blank" rel="noopener">근처 보틀샵 (카카오맵)</a>
       </div></div>`;
-    els.more.hidden = true;
     return;
   }
   const catName = prefs.cat === 'all' ? '' : prefs.cat === 'fav' ? '찜한 술 ' : `${CATEGORY_BY_ID[prefs.cat].name} `;
-  els.summary.innerHTML = `${query ? `<strong>"${escapeHtml(query)}"</strong> ` : ''}${escapeHtml(catName)}<strong>${list.length}개</strong> <span class="muted">· 가격은 대략적인 참고 가격대예요</span>`;
+  els.summary.innerHTML = `${query ? `<strong>"${escapeHtml(query)}"</strong> ` : ''}${escapeHtml(catName)}<strong>${list.length}개</strong>${brands.length ? ` · 브랜드 <strong>${brands.length}곳</strong>` : ''} <span class="muted">· 가격은 대략적인 참고 가격대예요</span>${found ? searchNote(found) : ''}`;
   els.list.innerHTML = list.slice(0, shown).map((p) => productCard(p)).join('');
   els.more.hidden = list.length <= shown;
   els.more.textContent = `더 보기 (${Math.min(shown, list.length)} / ${list.length})`;
 }
 
 export function initFind() {
-  for (const id of ['findSearch', 'findCats', 'findSort', 'findAsk', 'findRelated', 'findSummary', 'findList', 'findMore']) {
+  for (const id of ['findSearch', 'findCats', 'findSort', 'findAsk', 'findRelated', 'findSummary', 'findList', 'findMore', 'findBrands']) {
     els[id.replace('find', '').toLowerCase()] = document.getElementById(id);
   }
   const count = document.getElementById('findBrandCount');
-  if (count) count.textContent = `대표 제품 + 브랜드 사전 ${BRANDS.length}곳`;
+  if (count) count.textContent = `제품 ${PRODUCTS.length}개 + 브랜드 ${BRANDS.length}곳`;
   const save = () => storage.set('findPrefs', prefs);
 
   els.search.addEventListener(
@@ -142,6 +133,15 @@ export function initFind() {
   });
   els.more.addEventListener('click', () => {
     shown += PAGE;
+    render();
+  });
+  // 술 백과 검색의 "모두 보기": 같은 검색어로 이 탭 열기
+  document.addEventListener('click', (e) => {
+    const more = e.target.closest('[data-find-query]');
+    if (!more) return;
+    query = els.search.value = more.dataset.findQuery;
+    shown = PAGE;
+    prefs.cat = 'all';
     render();
   });
   const view = document.getElementById('view-find');
