@@ -279,6 +279,9 @@ test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으
   // 해외 값이면 어느 나라 값인지, 국내와 얼마나 다른지 알려 줌
   const abroad = analyzeName('이소지만').price;
   assert.ok(abroad.basis.includes('일본 판매가') && abroad.note.includes('두세 배'));
+  // 가게에서 못 사는 술은 경매 낙찰가라고 알려 줌
+  const auction = analyzeName('브로라').price;
+  assert.ok(auction.basis.includes('영국 경매') && auction.note.includes('영국 경매 낙찰가를'));
   // 750ml 큰 병 맥주처럼 비싼 값도 확인한 값이면 맥주 가격대로 바꾸지 않음
   const big = { category: 'beer', price: { krw_low: 12900, krw_high: 25000, checked: true } };
   assert.equal(sanePrice(big, '맥주'), big);

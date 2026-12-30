@@ -96,7 +96,7 @@ Cloudflare 정보를 넣으면 **Cloudflare Workers AI 무료 할당량**으로 
 | --- | --- | --- |
 | 술 설명·제품·용어·구매처 가이드 | 직접 작성 (`public/js/content/`) | 직접 고침 |
 | 와인·위스키·양주 가격 | 참고 가격대 — 직접 작성(`products.js`·`products-more.js`), 2026년 11~12월 공개 판매가로 확인(`checked`) · 명절 날짜: 한국천문연구원 음력 자료 | 직접 고침 |
-| 브랜드 사전의 가격 | 대표 제품이 앱에 있으면 그 값, 없으면 국내 판매처에서 확인한 값(`brand-prices.js`), 국내 값이 없으면 해외 가게 값을 원으로 바꿔 나라 이름과 함께 표시. 캐나다 값은 [BC Liquor Store Product Price List](https://catalogue.data.gov.bc.ca/dataset/e43be180-7511-4e6f-84d3-ad6c9f5c3e2b) 2026년 9월판 (Open Government Licence – British Columbia) | 직접 고침 |
+| 브랜드 사전의 가격 | 대표 제품이 앱에 있으면 그 값, 없으면 국내 판매처에서 확인한 값(`brand-prices.js`), 국내 값이 없으면 해외 가게 값을 원으로 바꿔 나라 이름과 함께 표시. 캐나다 값은 [BC Liquor Store Product Price List](https://catalogue.data.gov.bc.ca/dataset/e43be180-7511-4e6f-84d3-ad6c9f5c3e2b) 2026년 9월판 (Open Government Licence – British Columbia), 미국 값 일부는 [몽고메리 카운티 가격표](https://data.montgomerycountymd.gov/d/ib5t-5ncy) (Public Domain)와 [오리건주 가격표](https://data.oregon.gov/d/vmf2-f83h) | 직접 고침 |
 | 소주·맥주·막걸리 실제 가격 | 한국소비자원 참가격 — [세일레이더](https://github.com/kts4u1/Sale-and-Discount) 앱이 매일 받아 GitHub Pages 에 올리는 스냅샷에서 술만 골라냄 | 매일 (조사는 2주마다 금요일) |
 | 술 살 수 있는 곳 위치 | [OpenStreetMap](https://www.openstreetmap.org) (전국 마트·백화점·주류 전문점·양조장 약 2,100곳) + 참가격 조사 매장 | 매일 |
 | 동네 술 가게 (와인샵·보틀샵·주류 할인점·전통주) | [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do) — 업종이 "주류 소매업"인 가게와 이름에 와인·주류·위스키 등이 들어간 소매점 약 1,240곳 (이용허락범위 제한 없음) — `npm run data:shops` | 분기 (새 파일이 나오면 자동으로) |

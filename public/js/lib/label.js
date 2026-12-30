@@ -640,8 +640,9 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
   } else if (brand?.shop && priceTier(brand, cat, attrs, all) === (brand.tier || 1) && sameAge(brand.shop.of, attrs.age)) {
     const { range, of, kind, when } = brand.shop;
     const place = brand.shop.place || '해외';
-    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: `국내 값을 못 찾아 ${place} 가게 값을 원으로 바꿨어요. ${ABROAD_NOTE[place] || '운송비와 세금이 붙어 국내에서는 더 비싸요.'} ` }[kind] || '';
-    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? place : '국내'} 판매가 (${[brand.ko, of].filter(Boolean).join(' ')})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
+    const auction = /경매/.test(of);
+    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: `국내 값을 못 찾아 ${place} ${auction ? '경매 낙찰가를' : '가게 값을'} 원으로 바꿨어요. ${ABROAD_NOTE[place] || '운송비와 세금이 붙어 국내에서는 더 비싸요.'} ` }[kind] || '';
+    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? place : '국내'} ${auction ? '경매' : '판매가'} (${[brand.ko, of].filter(Boolean).join(' ')})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
   } else if (brand?.tier) {
     const ranges = TIER_RANGES[cat] || TIER_RANGES.default;
     const tier = priceTier(brand, cat, attrs, all);
