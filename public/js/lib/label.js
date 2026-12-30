@@ -369,8 +369,10 @@ const ABROAD_NOTE = {
 /** 가격이 어느 제품 값인지 한마디 ("12년 기준", "720ml 일본 값", "어림잡은 가격대") */
 export function priceSource(brand) {
   if (!brand.shop) return '어림잡은 가격대';
-  const { of, kind, place } = brand.shop;
+  const { of, kind, place, when } = brand.shop;
   if (kind === 'abroad') return `${of ? `${of} ` : ''}${place || '해외'} 값`;
+  if (kind === 'old') return `${of ? `${of} · ` : ''}${when} ${place ? `${place} ` : ''}값`;
+  if (kind === 'bar') return `${of ? `${of} · ` : ''}식당·술집 값`;
   return of ? `${of} 기준` : '확인한 판매가';
 }
 
@@ -641,8 +643,9 @@ export function analyzeLabel({ text = '', off = null, barcode = null, source = '
     const { range, of, kind, when } = brand.shop;
     const place = brand.shop.place || '해외';
     const auction = /경매/.test(of);
-    const about = { box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: `국내 값을 못 찾아 ${place} ${auction ? '경매 낙찰가를' : '가게 값을'} 원으로 바꿨어요. ${ABROAD_NOTE[place] || '운송비와 세금이 붙어 국내에서는 더 비싸요.'} ` }[kind] || '';
-    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${kind === 'abroad' ? place : '국내'} ${auction ? '경매' : '판매가'} (${[brand.ko, of].filter(Boolean).join(' ')})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.` };
+    const seen = { old: '예전에 확인한 값', bar: '식당·술집 값' }[kind] || (/예상가/.test(of) && '출시 때 나온 예상 값');
+    const about = { old: `지금 파는 값은 못 찾았어요. ${when}에 나온 ${brand.shop.place ? `${place} 값을 원으로 바꾼 것이라` : '값이라'}, 지금은 더 비싸거나 안 팔 수 있어요. `, bar: '마트·편의점 값을 못 찾아 식당·술집에서 파는 값이에요. 마트에서 팔면 보통 더 싸요. ', box: '여러 병 묶음 값을 한 병으로 나눈 가격이에요. ', list: '수입사가 적어 둔 가격이라 매장에서는 더 쌀 수 있어요. ', abroad: `국내 값을 못 찾아 ${place} ${auction ? '경매 낙찰가를' : '가게 값을'} 원으로 바꿨어요. ${ABROAD_NOTE[place] || '운송비와 세금이 붙어 국내에서는 더 비싸요.'} ` }[kind] || '';
+    price = { krw_low: range[0], krw_high: range[1], checked: true, basis: `${when} ${brand.shop.place || '국내'} ${auction ? '경매' : { old: '값', bar: '식당·술집 값' }[kind] || '판매가'} (${[brand.ko, of].filter(Boolean).join(' ')})`, note: `${about}같은 브랜드라도 제품·용량·가게에 따라 달라요.`, ...(seen && { seen }) };
   } else if (brand?.tier) {
     const ranges = TIER_RANGES[cat] || TIER_RANGES.default;
     const tier = priceTier(brand, cat, attrs, all);

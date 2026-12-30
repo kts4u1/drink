@@ -243,13 +243,16 @@ test('제품 목록 고르기: 연수가 다르면 고르지 않고, 블루·15 
 test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으로 어림한 값을 보여 줌', async () => {
   const { BRAND_PRICES, BRAND_PRODUCTS, PRICES_CHECKED } = await import('../public/js/content/brand-prices.js');
   const byName = new Map(BRANDS.map((b) => [b.ko, b]));
-  for (const [ko, [lo, hi, of, kind, place]] of Object.entries(BRAND_PRICES)) {
+  assert.equal(byName.size, BRANDS.length, '같은 브랜드가 두 번 들어 있음');
+  for (const [ko, [lo, hi, of, kind, place, when]] of Object.entries(BRAND_PRICES)) {
     assert.ok(byName.has(ko), `브랜드 사전에 없는 이름: ${ko}`);
     assert.ok(Number.isInteger(lo) && lo >= 500 && hi >= lo, `${ko} 가격`);
     assert.equal(typeof of, 'string', `${ko} 어느 제품 값인지`);
-    assert.ok([undefined, 'box', 'list', 'abroad'].includes(kind), `${ko} 종류`);
+    assert.ok([undefined, '', 'box', 'list', 'abroad', 'old', 'bar'].includes(kind), `${ko} 종류`);
     // 해외 값은 어느 나라 값인지 꼭 적고, 화면에도 나라가 나옴
-    assert.equal(kind === 'abroad', !!place, `${ko} 나라`);
+    if (kind !== 'old') assert.equal(kind === 'abroad', !!place, `${ko} 나라`);
+    // 예전 값은 언제 값인지 꼭 적고, 화면에도 연도가 나옴
+    if (kind === 'old') assert.ok(/^20\d\d년/.test(when) && priceSource(byName.get(ko)).includes(when), `${ko} 연도`);
     if (place) assert.ok(priceSource(byName.get(ko)).endsWith(`${place} 값`), ko);
     assert.deepEqual(brandRange(byName.get(ko)), [lo, hi]);
     assert.ok(!(ko in BRAND_PRODUCTS), `${ko} 가 두 곳에 있음`);
@@ -282,6 +285,11 @@ test('실제 판매가를 확인한 브랜드는 그 값을, 아니면 등급으
   // 가게에서 못 사는 술은 경매 낙찰가라고 알려 줌
   const auction = analyzeName('브로라').price;
   assert.ok(auction.basis.includes('영국 경매') && auction.note.includes('영국 경매 낙찰가를'));
+  // 단종된 술의 예전 값과 술집 값은 지금 마트 값처럼 보이지 않게
+  const old = analyzeName('대장부').price;
+  assert.ok(old.basis.includes('2016년 국내 값') && old.note.includes('지금 파는 값은 못 찾았어요') && old.seen === '예전에 확인한 값');
+  const bar = analyzeName('갈매기 브루잉').price;
+  assert.ok(bar.basis.includes('식당·술집 값') && bar.note.includes('마트·편의점 값을 못 찾아'));
   // 750ml 큰 병 맥주처럼 비싼 값도 확인한 값이면 맥주 가격대로 바꾸지 않음
   const big = { category: 'beer', price: { krw_low: 12900, krw_high: 25000, checked: true } };
   assert.equal(sanePrice(big, '맥주'), big);
